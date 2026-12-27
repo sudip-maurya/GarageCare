@@ -1,19 +1,17 @@
 import { useId } from 'react';
 
-const FRONT_AXLE = { x: 215, y: 388 };
-const REAR_AXLE = { x: 710, y: 388 };
+const FRONT_AXLE = { x: 564, y: 796 };
+const REAR_AXLE = { x: 1490, y: 796 };
 
 /**
- * Generates 32 classic cross-laced tangential wire spokes for a wheel hub/rim pair.
- * Pure static geometry so paths remain crisp and deterministic at every viewport size.
+ * Generates realistic cross-laced tangential steel wire spokes for a hub/rim pair.
  */
-function buildSpokes(cx, cy, hubR = 17, rimR = 74, pairs = 16) {
+function buildSpokes(cx, cy, hubR = 34, rimR = 152, pairs = 18) {
   const spokes = [];
   for (let i = 0; i < pairs; i += 1) {
     const baseAngle = (i / pairs) * Math.PI * 2;
-    const tangentOffset = 0.56;
+    const tangentOffset = 0.58;
 
-    // Leading spoke
     const a1 = baseAngle - tangentOffset;
     const a2 = baseAngle;
     spokes.push(
@@ -21,7 +19,6 @@ function buildSpokes(cx, cy, hubR = 17, rimR = 74, pairs = 16) {
       `L ${(cx + Math.cos(a2) * rimR).toFixed(1)} ${(cy + Math.sin(a2) * rimR).toFixed(1)}`
     );
 
-    // Trailing crossing spoke
     const b1 = baseAngle + tangentOffset + Math.PI / pairs;
     const b2 = baseAngle + Math.PI / pairs;
     spokes.push(
@@ -33,27 +30,9 @@ function buildSpokes(cx, cy, hubR = 17, rimR = 74, pairs = 16) {
 }
 
 /**
- * Generates faint blueprint registration "+" marks positioned behind the bike.
- * Each mark receives a staggered slow fade timing so they breathe gently one by one.
+ * Generates subtle disc brake ventilation slots / cross-drilled arc lines.
  */
-const REGISTRATION_MARKS = [
-  { x: 90, y: 92, delay: '0.4s', dur: '7.2s' },
-  { x: 260, y: 68, delay: '3.1s', dur: '8.0s' },
-  { x: 468, y: 68, delay: '1.6s', dur: '6.8s' },
-  { x: 678, y: 68, delay: '4.9s', dur: '7.6s' },
-  { x: 848, y: 92, delay: '2.3s', dur: '8.4s' },
-  { x: 88, y: 274, delay: '5.4s', dur: '7.0s' },
-  { x: 468, y: 152, delay: '0.9s', dur: '7.8s' },
-  { x: 856, y: 274, delay: '4.1s', dur: '6.6s' },
-  { x: 86, y: 464, delay: '2.8s', dur: '8.2s' },
-  { x: 468, y: 466, delay: '6.0s', dur: '7.4s' },
-  { x: 856, y: 464, delay: '1.2s', dur: '7.9s' },
-];
-
-/**
- * Generates subtle front brake disc ventilation slots around the rotor ring.
- */
-function buildBrakeSlots(cx, cy, innerR = 35, outerR = 46, count = 12) {
+function buildBrakeSlots(cx, cy, innerR = 68, outerR = 92, count = 14) {
   const slots = [];
   for (let i = 0; i < count; i += 1) {
     const a = (i / count) * Math.PI * 2;
@@ -67,9 +46,9 @@ function buildBrakeSlots(cx, cy, innerR = 35, outerR = 46, count = 12) {
 }
 
 /**
- * Generates coil spring lines along the vector between top and bottom shock mounts.
+ * Generates dense tilted coil spring windings along the rear shock axis.
  */
-function buildShockCoils(x1, y1, x2, y2, coils = 8, halfWidth = 8.5) {
+function buildShockCoils(x1, y1, x2, y2, coils = 9, halfWidth = 17) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy);
@@ -79,7 +58,7 @@ function buildShockCoils(x1, y1, x2, y2, coils = 8, halfWidth = 8.5) {
 
   for (let i = 0; i < coils; i += 1) {
     const t0 = i / coils;
-    const t1 = (i + 0.72) / coils;
+    const t1 = (i + 0.68) / coils;
     const px0 = x1 + dx * t0 - nx * halfWidth;
     const py0 = y1 + dy * t0 - ny * halfWidth;
     const px1 = x1 + dx * t1 + nx * halfWidth;
@@ -90,36 +69,67 @@ function buildShockCoils(x1, y1, x2, y2, coils = 8, halfWidth = 8.5) {
 }
 
 /**
- * Generates ribbed telescopic fork gaiter lines along the fork axis.
+ * Registration "+" marks positioned around the bike perimeter.
+ * Each mark carries staggered slow breathing timings.
  */
-function buildForkGaiters(x1, y1, x2, y2, ribs = 6, halfWidth = 9) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len = Math.hypot(dx, dy);
-  const nx = -dy / len;
-  const ny = dx / len;
-  const lines = [];
-  for (let i = 0; i <= ribs; i += 1) {
-    const t = i / ribs;
-    const cx = x1 + dx * t;
-    const cy = y1 + dy * t;
-    lines.push(
-      `M ${(cx - nx * halfWidth).toFixed(1)} ${(cy - ny * halfWidth).toFixed(1)} ` +
-      `L ${(cx + nx * halfWidth).toFixed(1)} ${(cy + ny * halfWidth).toFixed(1)}`
-    );
-  }
-  return lines;
-}
-
-const FRONT_SPOKES = buildSpokes(FRONT_AXLE.x, FRONT_AXLE.y, 17, 74, 16);
-const REAR_SPOKES = buildSpokes(REAR_AXLE.x, REAR_AXLE.y, 18, 73, 16);
-const FRONT_BRAKE_SLOTS = buildBrakeSlots(FRONT_AXLE.x, FRONT_AXLE.y, 35, 46, 12);
-const SHOCK_COILS = buildShockCoils(676, 266, 701, 352, 8, 8.2);
-const FORK_GAITERS = buildForkGaiters(278, 258, 253, 307, 6, 8.5);
+const REGISTRATION_MARKS = [
+  { x: 382, y: 224, delay: '0.4s', dur: '7.2s' },
+  { x: 642, y: 196, delay: '3.1s', dur: '8.0s' },
+  { x: 1082, y: 196, delay: '1.6s', dur: '6.8s' },
+  { x: 1418, y: 196, delay: '4.9s', dur: '7.6s' },
+  { x: 1692, y: 224, delay: '2.3s', dur: '8.4s' },
+  { x: 342, y: 536, delay: '5.4s', dur: '7.0s' },
+  { x: 1086, y: 312, delay: '0.9s', dur: '7.8s' },
+  { x: 1752, y: 536, delay: '4.1s', dur: '6.6s' },
+  { x: 340, y: 970, delay: '2.8s', dur: '8.2s' },
+  { x: 1052, y: 988, delay: '6.0s', dur: '7.4s' },
+  { x: 1742, y: 970, delay: '1.2s', dur: '7.9s' },
+];
 
 /**
- * Generic classic motorcycle side-profile in technical blue blueprint line-art.
- * Contains zero brand names, emblems, or logos.
+ * Classic Bullet air-cooled cylinder cooling fins (13 crisp stacked ribs).
+ */
+const CYLINDER_FINS = [
+  { y: 556, x1: 858, x2: 1002, op: 0.9, sw: 2.2 },
+  { y: 567, x1: 854, x2: 1000, op: 0.72, sw: 1.8 },
+  { y: 578, x1: 852, x2: 1002, op: 0.88, sw: 2.1 },
+  { y: 589, x1: 854, x2: 1002, op: 0.72, sw: 1.8 },
+  { y: 600, x1: 856, x2: 1004, op: 0.88, sw: 2.1 },
+  { y: 611, x1: 860, x2: 1006, op: 0.72, sw: 1.8 },
+  { y: 622, x1: 864, x2: 1004, op: 0.86, sw: 2.0 },
+  { y: 633, x1: 866, x2: 1000, op: 0.72, sw: 1.8 },
+  { y: 644, x1: 868, x2: 996, op: 0.86, sw: 2.0 },
+  { y: 655, x1: 870, x2: 992, op: 0.72, sw: 1.8 },
+  { y: 666, x1: 872, x2: 988, op: 0.84, sw: 2.0 },
+  { y: 677, x1: 874, x2: 984, op: 0.72, sw: 1.8 },
+  { y: 688, x1: 876, x2: 978, op: 0.84, sw: 2.0 },
+];
+
+/**
+ * Curved transverse tuck-and-roll seat ribs following the scooped classic saddle.
+ */
+const SEAT_RIBS = [
+  'M 1142 478 C 1147 506, 1147 536, 1141 558',
+  'M 1178 480 C 1184 510, 1184 542, 1177 564',
+  'M 1216 483 C 1222 514, 1222 548, 1214 570',
+  'M 1254 486 C 1261 516, 1262 550, 1254 574',
+  'M 1292 486 C 1300 516, 1301 548, 1294 572',
+  'M 1328 478 C 1338 506, 1340 536, 1334 562',
+  'M 1364 464 C 1372 492, 1374 522, 1368 548',
+  'M 1400 452 C 1406 480, 1406 508, 1400 532',
+  'M 1436 444 C 1440 470, 1440 498, 1435 520',
+  'M 1472 440 C 1475 466, 1475 492, 1470 514',
+  'M 1502 440 C 1504 464, 1504 488, 1500 508',
+];
+
+const FRONT_SPOKES = buildSpokes(FRONT_AXLE.x, FRONT_AXLE.y, 34, 152, 18);
+const REAR_SPOKES = buildSpokes(REAR_AXLE.x, REAR_AXLE.y, 36, 148, 18);
+const FRONT_BRAKE_SLOTS = buildBrakeSlots(FRONT_AXLE.x, FRONT_AXLE.y, 68, 92, 14);
+const SHOCK_COILS = buildShockCoils(1378, 624, 1418, 742, 9, 17);
+
+/**
+ * Detailed classic Bullet-silhouette motorcycle side-profile in technical blue blueprint line-art.
+ * Proportional to classic roadster dimensions. Zero brand names, emblems, or text anywhere on the bike.
  */
 const MotorcycleBlueprint = () => {
   const uid = useId().replace(/:/g, '');
@@ -129,748 +139,850 @@ const MotorcycleBlueprint = () => {
   return (
     <svg
       className="splash-bike-svg"
-      viewBox="0 0 920 536"
+      viewBox="280 120 1540 950"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       focusable="false"
     >
       <defs>
-        {/* Tiny soft radial glow for the headlamp lens */}
+        {/* Soft radial headlamp glow */}
         <radialGradient id={glowGradId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#D8F1FF" stopOpacity="0.95" />
-          <stop offset="28%" stopColor="#5CB8FF" stopOpacity="0.65" />
+          <stop offset="0%" stopColor="#E6F6FF" stopOpacity="0.95" />
+          <stop offset="28%" stopColor="#66BEFF" stopOpacity="0.65" />
           <stop offset="62%" stopColor="#2E9BFF" stopOpacity="0.18" />
           <stop offset="100%" stopColor="#2E9BFF" stopOpacity="0" />
         </radialGradient>
 
-        {/* Soft ambient blur used solely on the single headlamp glow disc */}
+        {/* Soft ambient blur applied only to the single headlamp glow disc */}
         <filter id={bloomId} x="-80%" y="-80%" width="260%" height="260%">
-          <feGaussianBlur stdDeviation="8" />
+          <feGaussianBlur stdDeviation="14" />
         </filter>
       </defs>
 
       {/* ============================================================
-          BLUEPRINT REGISTRATION MARKS & DATUM LINES (behind bike only)
+          BLUEPRINT REGISTRATION MARKS & DATUM BASELINE (behind bike)
           ============================================================ */}
       <g className="bp-layer bp-grid-marks">
         {/* Ground datum baseline */}
-        <line x1="28" y1="500" x2="892" y2="500" stroke="#2E9BFF" strokeOpacity="0.24" strokeWidth="1" pathLength="1" />
-        {/* Contact ground tick lines under axles */}
-        <line x1="175" y1="500" x2="255" y2="500" stroke="#5CB8FF" strokeOpacity="0.45" strokeWidth="1.2" pathLength="1" />
-        <line x1="670" y1="500" x2="750" y2="500" stroke="#5CB8FF" strokeOpacity="0.45" strokeWidth="1.2" pathLength="1" />
-
-        {/* Subtle dashed axle centerlines */}
         <line
-          x1="100"
-          y1="388"
-          x2="828"
-          y2="388"
+          x1="312"
+          y1="1020"
+          x2="1770"
+          y2="1020"
           stroke="#2E9BFF"
-          strokeOpacity="0.12"
-          strokeWidth="0.9"
-          strokeDasharray="6 6"
+          strokeOpacity="0.22"
+          strokeWidth="1.6"
+          pathLength="1"
+        />
+        {/* Tire contact highlights on ground line */}
+        <line
+          x1="490"
+          y1="1020"
+          x2="638"
+          y2="1020"
+          stroke="#66BEFF"
+          strokeOpacity="0.45"
+          strokeWidth="2.2"
+          pathLength="1"
         />
         <line
-          x1="215"
-          y1="252"
-          x2="215"
-          y2="514"
+          x1="1416"
+          y1="1020"
+          x2="1564"
+          y2="1020"
+          stroke="#66BEFF"
+          strokeOpacity="0.45"
+          strokeWidth="2.2"
+          pathLength="1"
+        />
+
+        {/* Faint blueprint dimension/axis hairlines */}
+        <line
+          x1="430"
+          y1="796"
+          x2="1640"
+          y2="796"
           stroke="#2E9BFF"
-          strokeOpacity="0.13"
-          strokeWidth="0.9"
-          strokeDasharray="4 6"
+          strokeOpacity="0.09"
+          strokeWidth="1.2"
+          strokeDasharray="10 12"
         />
         <line
-          x1="710"
-          y1="252"
-          x2="710"
-          y2="514"
+          x1="564"
+          y1="540"
+          x2="564"
+          y2="1038"
           stroke="#2E9BFF"
-          strokeOpacity="0.13"
-          strokeWidth="0.9"
-          strokeDasharray="4 6"
+          strokeOpacity="0.1"
+          strokeWidth="1.2"
+          strokeDasharray="8 10"
+        />
+        <line
+          x1="1490"
+          y1="540"
+          x2="1490"
+          y2="1038"
+          stroke="#2E9BFF"
+          strokeOpacity="0.1"
+          strokeWidth="1.2"
+          strokeDasharray="8 10"
         />
 
-        {/* Wheelbase measurement hairline */}
-        <g stroke="#2E9BFF" strokeOpacity="0.16" strokeWidth="0.85">
-          <line x1="215" y1="518" x2="710" y2="518" strokeDasharray="3 4" />
-          <line x1="215" y1="513" x2="215" y2="523" />
-          <line x1="710" y1="513" x2="710" y2="523" />
-        </g>
-
-        {/* Small "+" registration crosses — individually staggered gentle fade */}
+        {/* Small "+" registration crosses — staggered gentle breathing */}
         {REGISTRATION_MARKS.map(({ x, y, delay, dur }) => (
           <path
             key={`${x}-${y}`}
             className="bp-reg-mark"
-            d={`M ${x - 5} ${y} H ${x + 5} M ${x} ${y - 5} V ${y + 5}`}
+            d={`M ${x - 8} ${y} H ${x + 8} M ${x} ${y - 8} V ${y + 8}`}
             stroke="#3DA6FF"
-            strokeWidth="1"
+            strokeWidth="1.6"
             style={{ '--reg-delay': delay, '--reg-dur': dur }}
           />
         ))}
       </g>
 
       {/* ============================================================
-          LAYER 1: MAIN OUTLINE (Tank, Seat, Fenders, Frame, Exhaust)
+          LAYER 1: MAIN OUTLINE (Tank, Scooped Seat, Side Panel,
+          Mudguards, Frame Cradle, Exhaust Pipe & Silencer)
           Draws in first (0.08s -> 1.23s)
           ============================================================ */}
       <g className="bp-layer bp-layer-outline" strokeLinecap="round" strokeLinejoin="round">
-        {/* Classic Teardrop Fuel Tank (NO badges, NO text) */}
+        {/* Iconic Classic Bullet Teardrop Fuel Tank (plump rounded nose, NO logo/text) */}
         <path
-          d="M 326 202
-             C 340 174, 378 164, 412 169
-             C 448 175, 480 198, 508 224
-             L 504 236
-             C 448 238, 386 242, 336 236
-             C 326 228, 322 214, 326 202 Z"
-          stroke="#4DB2FF"
-          strokeWidth="2.1"
+          d="M 786 468
+             C 786 414, 830 392, 892 394
+             C 962 396, 1044 426, 1094 468
+             C 1114 484, 1122 504, 1114 522
+             C 1106 538, 1084 544, 1054 544
+             L 854 544
+             C 808 544, 786 516, 786 468 Z"
+          stroke="#56B8FF"
+          strokeWidth="3.8"
           pathLength="1"
         />
-        {/* Tank lower seam / chrome trim contour */}
+        {/* Tank inner sculpted border trim */}
         <path
-          d="M 332 222 C 378 228, 444 226, 500 227"
+          d="M 800 468
+             C 800 424, 838 406, 894 408
+             C 956 410, 1034 438, 1082 476
+             C 1098 489, 1104 504, 1098 518
+             C 1091 530, 1074 532, 1050 532
+             L 858 532
+             C 819 532, 800 508, 800 468 Z"
           stroke="#2E9BFF"
-          strokeOpacity="0.52"
-          strokeWidth="1.05"
-          pathLength="1"
-        />
-        {/* Tank top contour highlight */}
-        <path
-          d="M 342 195 C 368 176, 405 174, 438 184"
-          stroke="#7CC8FF"
-          strokeOpacity="0.45"
-          strokeWidth="1"
-          pathLength="1"
-        />
-        {/* Generic geometric recessed knee pad outline */}
-        <path
-          d="M 426 203
-             C 446 201, 472 206, 486 218
-             C 476 224, 444 226, 424 221
-             C 418 216, 419 207, 426 203 Z"
-          stroke="#2E9BFF"
-          strokeOpacity="0.42"
-          strokeWidth="1.05"
-          pathLength="1"
-        />
-        {/* Fuel filler cap */}
-        <path
-          d="M 380 166 L 382 159 C 388 156, 400 156, 406 159 L 408 168"
-          stroke="#4DB2FF"
-          strokeWidth="1.5"
-          pathLength="1"
-        />
-
-        {/* Classic Bench / Roadster Seat */}
-        <path
-          d="M 506 223
-             C 518 217, 540 215, 568 217
-             L 682 217
-             C 712 217, 738 224, 748 238
-             L 745 247
-             L 510 247
-             C 504 240, 502 230, 506 223 Z"
-          stroke="#4DB2FF"
+          strokeOpacity="0.62"
           strokeWidth="2"
           pathLength="1"
         />
-        {/* Seat lower trim molding */}
+        {/* Subtle tank top highlight arc */}
         <path
-          d="M 508 240 L 744 240"
-          stroke="#2E9BFF"
-          strokeOpacity="0.58"
-          strokeWidth="1.15"
-          pathLength="1"
-        />
-        {/* Pillion rear grab rail */}
-        <path
-          d="M 716 244 L 764 224 C 772 221, 779 225, 777 233 L 764 252"
-          stroke="#3AA3FF"
-          strokeOpacity="0.82"
+          d="M 822 434 C 858 412, 916 410, 976 424"
+          stroke="#8AD0FF"
+          strokeOpacity="0.45"
           strokeWidth="1.6"
           pathLength="1"
         />
-
-        {/* Front Fender (Mudguard) */}
+        {/* Clean geometric knee-pad contour (zero text/emblem) */}
         <path
-          d="M 103 326
-             C 122 276, 174 252, 228 258
-             C 276 263, 314 298, 330 347
-             L 318 351
-             C 301 307, 267 278, 226 273
-             C 178 267, 134 289, 114 332 Z"
-          stroke="#4DB2FF"
-          strokeWidth="1.95"
-          pathLength="1"
-        />
-        {/* Front fender rolled lip edge */}
-        <path
-          d="M 107 328 C 127 281, 176 258, 227 264 C 272 269, 309 302, 325 349"
-          stroke="#7CC8FF"
-          strokeOpacity="0.4"
-          strokeWidth="0.95"
-          pathLength="1"
-        />
-
-        {/* Rear Fender (Deep classic mudguard) */}
-        <path
-          d="M 602 292
-             C 626 256, 676 244, 728 253
-             C 786 263, 830 306, 845 362
-             L 826 368
-             C 812 319, 775 282, 724 273
-             C 679 265, 637 278, 616 306"
-          stroke="#4DB2FF"
-          strokeWidth="1.95"
-          pathLength="1"
-        />
-        {/* Rear fender lower skirt edge */}
-        <path
-          d="M 744 268 C 788 282, 822 318, 836 365"
-          stroke="#7CC8FF"
-          strokeOpacity="0.42"
-          strokeWidth="0.95"
-          pathLength="1"
-        />
-        {/* Taillight housing & rear license plate bracket */}
-        <path
-          d="M 792 276 L 814 274 C 822 277, 825 289, 820 298 L 802 298 Z"
-          stroke="#4DB2FF"
-          strokeWidth="1.5"
-          pathLength="1"
-        />
-        <path
-          d="M 822 294 L 844 338 L 836 341 L 814 298"
+          d="M 976 456
+             C 1006 446, 1054 464, 1086 492
+             C 1096 502, 1096 518, 1080 526
+             C 1050 532, 1004 530, 976 520
+             C 964 504, 964 470, 976 456 Z"
           stroke="#2E9BFF"
-          strokeOpacity="0.72"
-          strokeWidth="1.3"
+          strokeOpacity="0.48"
+          strokeWidth="1.7"
           pathLength="1"
         />
 
-        {/* Main Chassis Cradle Frame */}
-        {/* Steering head tube */}
+        {/* Classic Scooped Ribbed Seat with Pillion Hump */}
         <path
-          d="M 320 196 L 336 234"
-          stroke="#4DB2FF"
-          strokeWidth="2.1"
+          d="M 1110 478
+             C 1134 474, 1184 476, 1236 484
+             C 1278 490, 1308 486, 1344 470
+             C 1384 452, 1432 436, 1492 436
+             C 1510 436, 1522 442, 1524 456
+             L 1524 508
+             C 1516 518, 1492 522, 1458 526
+             C 1418 530, 1382 544, 1352 564
+             C 1324 582, 1280 584, 1226 574
+             C 1178 566, 1138 558, 1116 544
+             C 1114 522, 1114 498, 1110 478 Z"
+          stroke="#56B8FF"
+          strokeWidth="3.6"
           pathLength="1"
         />
-        {/* Front downtube -> lower cradle rail */}
+        {/* Seat lower contour piping line */}
         <path
-          d="M 332 232 L 368 416 C 370 423, 376 426, 384 426 L 520 426 C 527 426, 532 421, 532 414 L 532 374"
-          stroke="#3AA3FF"
-          strokeWidth="2"
-          pathLength="1"
-        />
-        {/* Seat-post spine & subframe */}
-        <path
-          d="M 505 244 L 532 372"
-          stroke="#3AA3FF"
-          strokeOpacity="0.88"
+          d="M 1118 536 C 1152 552, 1214 568, 1278 570 C 1326 570, 1368 544, 1418 526 C 1460 512, 1502 510, 1522 504"
+          stroke="#2E9BFF"
+          strokeOpacity="0.6"
           strokeWidth="1.8"
           pathLength="1"
         />
+        {/* Seat top bolster edge */}
         <path
-          d="M 514 248 L 722 248"
-          stroke="#3AA3FF"
-          strokeOpacity="0.8"
+          d="M 1114 486 C 1158 484, 1224 494, 1276 498 C 1326 498, 1378 468, 1436 454 C 1472 446, 1504 446, 1520 450"
+          stroke="#8AD0FF"
+          strokeOpacity="0.44"
+          strokeWidth="1.5"
+          pathLength="1"
+        />
+        {/* Upright Classic Pillion Grab Rail Hoop */}
+        <path
+          d="M 1504 510
+             C 1510 510, 1514 518, 1514 524
+             C 1526 520, 1538 492, 1540 454
+             C 1542 422, 1528 398, 1514 402
+             C 1504 406, 1504 422, 1516 426
+             C 1526 430, 1526 462, 1522 496"
+          stroke="#4DB2FF"
+          strokeWidth="3"
+          pathLength="1"
+        />
+
+        {/* Classic Triangular Utility / Battery Side Panel (blank, NO text/logo) */}
+        <path
+          d="M 1168 576
+             C 1172 562, 1188 558, 1208 564
+             L 1308 594
+             C 1326 600, 1334 616, 1328 634
+             C 1322 652, 1302 674, 1272 698
+             L 1226 734
+             C 1208 746, 1188 738, 1178 716
+             C 1166 686, 1162 630, 1168 576 Z"
+          stroke="#56B8FF"
+          strokeWidth="3.2"
+          pathLength="1"
+        />
+        {/* Side panel recessed inner line */}
+        <path
+          d="M 1180 584
+             C 1183 574, 1194 572, 1208 576
+             L 1298 604
+             C 1312 608, 1318 620, 1313 632
+             C 1306 648, 1286 670, 1258 692
+             L 1222 720
+             C 1210 728, 1196 722, 1189 706
+             C 1178 680, 1175 628, 1180 584 Z"
+          stroke="#2E9BFF"
+          strokeOpacity="0.58"
+          strokeWidth="1.8"
+          pathLength="1"
+        />
+
+        {/* Front Deep Curved Mudguard (hugs front tire tightly) */}
+        <path
+          d="M 384 624
+             C 424 558, 502 528, 588 540
+             C 686 554, 764 630, 786 736
+             C 796 782, 794 824, 774 866
+             L 754 854
+             C 770 818, 772 778, 762 738
+             C 742 646, 672 578, 584 564
+             C 510 552, 444 580, 410 638 Z"
+          stroke="#56B8FF"
+          strokeWidth="3.5"
+          pathLength="1"
+        />
+        {/* Front mudguard rolled bead edge */}
+        <path
+          d="M 392 628 C 432 566, 506 538, 587 550 C 680 564, 754 636, 775 737 C 784 780, 782 820, 764 858"
+          stroke="#8AD0FF"
+          strokeOpacity="0.46"
           strokeWidth="1.6"
           pathLength="1"
         />
+
+        {/* Rear Deep Sweeping Mudguard */}
         <path
-          d="M 594 316 L 672 252"
-          stroke="#2E9BFF"
+          d="M 1492 518
+             C 1554 514, 1618 540, 1666 590
+             C 1712 638, 1742 702, 1752 762
+             L 1720 756
+             C 1710 704, 1684 648, 1642 608
+             C 1602 568, 1546 544, 1484 548"
+          stroke="#56B8FF"
+          strokeWidth="3.5"
+          pathLength="1"
+        />
+        {/* Rear mudguard inner crown contour */}
+        <path
+          d="M 1368 552 C 1424 522, 1498 518, 1564 538 C 1632 558, 1688 614, 1722 694"
+          stroke="#4DB2FF"
           strokeOpacity="0.72"
-          strokeWidth="1.45"
+          strokeWidth="2.4"
+          pathLength="1"
+        />
+        {/* Rear fender lower skirt valance */}
+        <path
+          d="M 1718 756 C 1724 776, 1718 794, 1702 800"
+          stroke="#2E9BFF"
+          strokeOpacity="0.65"
+          strokeWidth="2"
           pathLength="1"
         />
 
-        {/* Classic Side Utility / Battery Cover (clean, blank, NO logo) */}
+        {/* Classic Rear Taillight Housing & License Plate Bracket */}
         <path
-          d="M 508 256
-             L 592 256
-             C 596 256, 599 260, 598 265
-             L 585 322
-             C 583 328, 578 332, 572 332
-             L 522 332
-             C 514 332, 508 326, 506 318
-             L 502 266
-             C 502 260, 504 256, 508 256 Z"
-          stroke="#3AA3FF"
-          strokeOpacity="0.88"
-          strokeWidth="1.65"
+          d="M 1648 566 L 1718 566 C 1732 572, 1738 594, 1730 612 L 1664 612 Z"
+          stroke="#56B8FF"
+          strokeWidth="3"
+          pathLength="1"
+        />
+        <path
+          d="M 1702 566 C 1714 574, 1716 598, 1704 612"
+          stroke="#8AD0FF"
+          strokeOpacity="0.58"
+          strokeWidth="1.8"
+          pathLength="1"
+        />
+        {/* Rear turn signal bullet */}
+        <ellipse cx="1698" cy="608" rx="16" ry="11" stroke="#4DB2FF" strokeWidth="2.2" pathLength="1" />
+        {/* License plate holder */}
+        <path
+          d="M 1726 608 L 1762 722 L 1746 726 L 1712 612"
+          stroke="#4DB2FF"
+          strokeOpacity="0.82"
+          strokeWidth="2.4"
           pathLength="1"
         />
 
-        {/* Exhaust Header Pipe sweeping from cylinder front under cradle */}
+        {/* Main Steel Cradle Frame */}
+        {/* Steep steering head neck */}
         <path
-          d="M 404 294
-             C 374 294, 344 318, 344 352
-             C 344 396, 356 436, 392 438
-             L 548 438"
-          stroke="#5CB8FF"
-          strokeWidth="2.1"
+          d="M 762 346 L 716 468"
+          stroke="#56B8FF"
+          strokeWidth="3.8"
           pathLength="1"
         />
+        {/* Front downtube sweeping down in front of cylinder to lower cradle */}
         <path
-          d="M 406 306
-             C 382 306, 358 325, 358 353
-             C 358 392, 368 424, 395 426"
+          d="M 760 444 L 822 706 C 830 744, 836 814, 856 842 C 874 866, 902 872, 940 872 L 1062 872"
+          stroke="#4DB2FF"
+          strokeWidth="3.6"
+          pathLength="1"
+        />
+        {/* Lower secondary frame cradle brace */}
+        <path
+          d="M 744 452 L 806 710 C 814 756, 822 824, 846 854"
           stroke="#2E9BFF"
-          strokeOpacity="0.65"
-          strokeWidth="1.25"
+          strokeOpacity="0.62"
+          strokeWidth="2"
           pathLength="1"
         />
-        {/* Classic Tapered Peashooter Silencer / Muffler */}
+        {/* Rear subframe diagonal brace behind side panel */}
         <path
-          d="M 548 429
-             L 626 420
-             L 812 406
-             C 822 406, 826 413, 826 421
-             C 826 429, 822 436, 812 436
-             L 626 446
-             L 548 446 Z"
-          stroke="#5CB8FF"
-          strokeWidth="1.95"
+          d="M 1184 824 L 1300 704 L 1356 602"
+          stroke="#4DB2FF"
+          strokeWidth="3.2"
           pathLength="1"
         />
-        {/* Exhaust collar joint connecting header pipe to silencer */}
         <path
-          d="M 546 427 L 546 448 M 552 428 L 552 447"
-          stroke="#7CC8FF"
-          strokeOpacity="0.72"
-          strokeWidth="1.2"
+          d="M 1168 836 L 1310 708"
+          stroke="#2E9BFF"
+          strokeOpacity="0.58"
+          strokeWidth="1.8"
           pathLength="1"
         />
-        {/* Exhaust tip baffle inner contour */}
+
+        {/* Long Low Exhaust Header Pipe curving under cradle */}
         <path
-          d="M 812 411 C 818 414, 818 428, 812 431"
-          stroke="#7CC8FF"
-          strokeOpacity="0.65"
-          strokeWidth="1.1"
+          d="M 852 612
+             C 824 622, 816 654, 822 702
+             L 842 824
+             C 848 860, 868 878, 910 880
+             L 1170 880"
+          stroke="#66BEFF"
+          strokeWidth="3.8"
+          pathLength="1"
+        />
+        <path
+          d="M 854 634
+             C 834 644, 830 668, 836 706
+             L 856 818
+             C 862 848, 876 862, 912 864
+             L 1170 864"
+          stroke="#2E9BFF"
+          strokeOpacity="0.68"
+          strokeWidth="2.2"
+          pathLength="1"
+        />
+
+        {/* Iconic Long Straight Classic Bullet Silencer / Muffler */}
+        <path
+          d="M 1172 868
+             L 1686 848
+             C 1704 848, 1714 860, 1714 876
+             C 1714 890, 1704 900, 1686 900
+             L 1172 904 Z"
+          stroke="#66BEFF"
+          strokeWidth="3.8"
+          pathLength="1"
+        />
+        {/* Silencer collar joint at header junction */}
+        <path
+          d="M 1172 866 L 1172 906 M 1188 866 L 1188 906"
+          stroke="#8AD0FF"
+          strokeOpacity="0.78"
+          strokeWidth="2.2"
+          pathLength="1"
+        />
+        {/* Horizontal exhaust seam & heat shield detail */}
+        <line
+          x1="1194"
+          y1="886"
+          x2="1682"
+          y2="872"
+          stroke="#2E9BFF"
+          strokeOpacity="0.54"
+          strokeWidth="1.6"
+          pathLength="1"
+        />
+        {/* Silencer bevelled tail cap */}
+        <path
+          d="M 1684 850 C 1696 854, 1698 892, 1684 898"
+          stroke="#8AD0FF"
+          strokeOpacity="0.74"
+          strokeWidth="2"
           pathLength="1"
         />
       </g>
 
       {/* ============================================================
-          LAYER 2: WHEELS, FORKS, HEADLAMP, HANDLEBAR & MIRROR
-          Slightly staggered (0.30s -> 1.45s)
+          LAYER 2: WHEELS, FORKS, NACELLE, HEADLAMP, HANDLEBAR & MIRROR
+          Staggered (0.30s -> 1.45s)
           ============================================================ */}
       <g className="bp-layer bp-layer-wheels" strokeLinecap="round" strokeLinejoin="round">
         {/* Front Wheel Tires & Rims */}
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="112" stroke="#4DB2FF" strokeWidth="2.2" pathLength="1" />
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="102" stroke="#2E9BFF" strokeOpacity="0.45" strokeWidth="1" pathLength="1" />
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="88" stroke="#5CB8FF" strokeWidth="1.75" pathLength="1" />
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="80" stroke="#2E9BFF" strokeOpacity="0.8" strokeWidth="1.2" pathLength="1" />
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="74" stroke="#2E9BFF" strokeOpacity="0.52" strokeWidth="1" pathLength="1" />
-        {/* Front Brake Disc Rotor */}
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="52" stroke="#3AA3FF" strokeOpacity="0.88" strokeWidth="1.45" pathLength="1" />
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="32" stroke="#2E9BFF" strokeOpacity="0.62" strokeWidth="1.1" pathLength="1" />
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="18" stroke="#5CB8FF" strokeWidth="1.5" pathLength="1" />
-        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="7.5" stroke="#7CC8FF" strokeWidth="1.2" pathLength="1" />
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="224" stroke="#56B8FF" strokeWidth="4.2" pathLength="1" />
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="204" stroke="#2E9BFF" strokeOpacity="0.48" strokeWidth="1.8" pathLength="1" />
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="178" stroke="#66BEFF" strokeWidth="3.2" pathLength="1" />
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="164" stroke="#2E9BFF" strokeOpacity="0.76" strokeWidth="2.1" pathLength="1" />
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="152" stroke="#2E9BFF" strokeOpacity="0.52" strokeWidth="1.6" pathLength="1" />
+        {/* Front Brake Disc Rotor & Hub */}
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="98" stroke="#4DB2FF" strokeOpacity="0.88" strokeWidth="2.6" pathLength="1" />
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="68" stroke="#2E9BFF" strokeOpacity="0.62" strokeWidth="2" pathLength="1" />
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="36" stroke="#66BEFF" strokeWidth="2.8" pathLength="1" />
+        <circle cx={FRONT_AXLE.x} cy={FRONT_AXLE.y} r="16" stroke="#8AD0FF" strokeWidth="2.2" pathLength="1" />
         {/* Front Brake Caliper */}
         <path
-          d="M 248 358 L 266 364 C 272 373, 271 388, 263 398 L 246 394"
-          stroke="#4DB2FF"
-          strokeWidth="1.5"
+          d="M 634 742 L 668 756 C 676 776, 672 806, 656 822 L 626 810"
+          stroke="#56B8FF"
+          strokeWidth="2.6"
           pathLength="1"
         />
 
         {/* Rear Wheel Tires & Rims */}
-        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="112" stroke="#4DB2FF" strokeWidth="2.2" pathLength="1" />
-        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="102" stroke="#2E9BFF" strokeOpacity="0.45" strokeWidth="1" pathLength="1" />
-        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="87" stroke="#5CB8FF" strokeWidth="1.75" pathLength="1" />
-        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="79" stroke="#2E9BFF" strokeOpacity="0.8" strokeWidth="1.2" pathLength="1" />
-        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="73" stroke="#2E9BFF" strokeOpacity="0.52" strokeWidth="1" pathLength="1" />
-        {/* Rear Hub / Drum / Sprocket */}
-        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="35" stroke="#3AA3FF" strokeOpacity="0.88" strokeWidth="1.5" pathLength="1" />
-        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="23" stroke="#2E9BFF" strokeOpacity="0.65" strokeWidth="1.15" pathLength="1" />
-        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="8.5" stroke="#7CC8FF" strokeWidth="1.25" pathLength="1" />
+        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="224" stroke="#56B8FF" strokeWidth="4.2" pathLength="1" />
+        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="204" stroke="#2E9BFF" strokeOpacity="0.48" strokeWidth="1.8" pathLength="1" />
+        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="176" stroke="#66BEFF" strokeWidth="3.2" pathLength="1" />
+        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="162" stroke="#2E9BFF" strokeOpacity="0.76" strokeWidth="2.1" pathLength="1" />
+        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="148" stroke="#2E9BFF" strokeOpacity="0.52" strokeWidth="1.6" pathLength="1" />
+        {/* Rear Brake Drum Hub */}
+        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="72" stroke="#4DB2FF" strokeOpacity="0.88" strokeWidth="2.8" pathLength="1" />
+        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="46" stroke="#2E9BFF" strokeOpacity="0.62" strokeWidth="2" pathLength="1" />
+        <circle cx={REAR_AXLE.x} cy={REAR_AXLE.y} r="16" stroke="#8AD0FF" strokeWidth="2.2" pathLength="1" />
 
-        {/* Front Telescopic Fork (parallel sliders from triple clamps to axle) */}
-        {/* Upper fork tubes / triple clamps */}
+        {/* Steep Classic Bullet Telescopic Front Fork (parallel legs -> front axle) */}
+        {/* Leading & trailing upper fork shrouds / sleeves */}
+        <line x1="716" y1="364" x2="544" y2="786" stroke="#66BEFF" strokeWidth="3.6" pathLength="1" />
+        <line x1="752" y1="378" x2="584" y2="804" stroke="#56B8FF" strokeWidth="3.4" pathLength="1" />
+        {/* Lower fork slider outer sleeves */}
         <path
-          d="M 299 194 L 323 194 L 332 232 L 306 234"
+          d="M 672 476 L 708 492 M 664 494 L 700 510"
+          stroke="#8AD0FF"
+          strokeWidth="2.6"
+          pathLength="1"
+        />
+        {/* Inner fork tube seam line */}
+        <line x1="734" y1="371" x2="564" y2="796" stroke="#2E9BFF" strokeOpacity="0.45" strokeWidth="1.6" pathLength="1" />
+        {/* Lower fork axle casting boss */}
+        <path
+          d="M 544 784 C 534 806, 558 824, 582 806"
+          stroke="#66BEFF"
+          strokeWidth="3.2"
+          pathLength="1"
+        />
+
+        {/* Upper Triple Clamp & Chunky Classic Headlight Nacelle Crown */}
+        <path
+          d="M 690 348 L 708 310 C 724 316, 756 332, 768 344 L 750 382 Z"
+          stroke="#56B8FF"
+          strokeWidth="3.2"
+          pathLength="1"
+        />
+        {/* Nacelle lower fork clamp bridge */}
+        <path
+          d="M 664 446 L 732 474"
           stroke="#4DB2FF"
-          strokeWidth="1.5"
-          pathLength="1"
-        />
-        {/* Leading fork leg line */}
-        <line x1="298" y1="196" x2="207" y2="380" stroke="#5CB8FF" strokeWidth="1.95" pathLength="1" />
-        {/* Trailing fork leg line */}
-        <line x1="316" y1="205" x2="225" y2="389" stroke="#4DB2FF" strokeWidth="1.9" pathLength="1" />
-        {/* Lower slider bottle collar */}
-        <path
-          d="M 244 301 L 264 311"
-          stroke="#5CB8FF"
-          strokeWidth="1.65"
-          pathLength="1"
-        />
-        {/* Lower slider axle boss */}
-        <path
-          d="M 206 380 C 202 389, 214 399, 224 391"
-          stroke="#5CB8FF"
-          strokeWidth="1.75"
+          strokeWidth="2.6"
           pathLength="1"
         />
 
-        {/* Classic Round Headlamp Shell & Bezel (facing left) */}
+        {/* Iconic Round Protruding Headlamp Bucket & Bezel */}
         <path
-          d="M 248 188
-             C 264 185, 290 192, 296 218
-             C 296 236, 282 251, 256 254
-             L 246 254
-             C 237 244, 236 202, 248 188 Z"
-          stroke="#5CB8FF"
-          strokeWidth="2"
+          d="M 628 326
+             C 656 320, 696 328, 706 376
+             C 712 414, 686 456, 650 464
+             L 626 464
+             C 608 438, 608 354, 628 326 Z"
+          stroke="#66BEFF"
+          strokeWidth="3.6"
           pathLength="1"
         />
-        {/* Curved front glass lens */}
+        {/* Curved protruding front glass lens */}
         <path
-          d="M 248 189 C 234 205, 234 239, 246 254"
-          stroke="#9CD6FF"
-          strokeWidth="1.75"
+          d="M 626 328 C 600 358, 600 432, 626 462"
+          stroke="#A6DCFF"
+          strokeWidth="3.2"
           pathLength="1"
         />
-        {/* Headlamp inner reflector rim */}
+        {/* Chrome outer bezel rim */}
         <path
-          d="M 254 193 C 244 208, 244 236, 254 251"
-          stroke="#2E9BFF"
-          strokeOpacity="0.6"
-          strokeWidth="1.1"
-          pathLength="1"
-        />
-        {/* Small front turn indicator bullet lamp */}
-        <path
-          d="M 278 248 L 270 258 C 266 261, 260 259, 260 253 L 266 246"
-          stroke="#3AA3FF"
-          strokeOpacity="0.82"
-          strokeWidth="1.25"
-          pathLength="1"
-        />
-
-        {/* Twin-pod Speedometer Cluster above crown */}
-        <path
-          d="M 276 184 L 278 168 C 284 162, 299 162, 304 169 L 304 186"
-          stroke="#3AA3FF"
-          strokeWidth="1.45"
-          pathLength="1"
-        />
-
-        {/* Swept Classic Handlebar, Risers, Grip & Lever */}
-        <path
-          d="M 304 193 L 310 166"
+          d="M 638 328 C 618 360, 618 430, 638 462"
           stroke="#4DB2FF"
-          strokeWidth="1.8"
-          pathLength="1"
-        />
-        <path
-          d="M 310 166
-             C 316 156, 330 151, 348 148
-             L 382 146"
-          stroke="#5CB8FF"
+          strokeOpacity="0.72"
           strokeWidth="2.2"
           pathLength="1"
         />
-        {/* Rubber handgrip & bar end */}
+        {/* Small inner glass reflector curve */}
         <path
-          d="M 358 141 L 385 140 C 388 140, 389 144, 389 147 C 389 150, 387 153, 384 153 L 358 153 Z"
-          stroke="#4DB2FF"
-          strokeWidth="1.5"
-          pathLength="1"
-        />
-        {/* Front brake/clutch lever */}
-        <path
-          d="M 356 154 L 332 162 C 329 163, 327 166, 330 167 L 354 160"
-          stroke="#2E9BFF"
-          strokeOpacity="0.8"
-          strokeWidth="1.2"
-          pathLength="1"
-        />
-
-        {/* Classic Round Rear-View Mirror */}
-        <path
-          d="M 341 148 L 348 106 L 356 98"
-          stroke="#4DB2FF"
-          strokeWidth="1.45"
-          pathLength="1"
-        />
-        <ellipse
-          cx="364"
-          cy="94"
-          rx="14"
-          ry="10"
-          transform="rotate(-14 364 94)"
-          stroke="#5CB8FF"
-          strokeWidth="1.65"
-          pathLength="1"
-        />
-        <ellipse
-          cx="364"
-          cy="94"
-          rx="10.5"
-          ry="7"
-          transform="rotate(-14 364 94)"
+          d="M 648 338 C 632 368, 632 424, 648 452"
           stroke="#2E9BFF"
           strokeOpacity="0.48"
-          strokeWidth="0.9"
-          pathLength="1"
-        />
-      </g>
-
-      {/* ============================================================
-          LAYER 3: ENGINE, GEARBOX, SWINGARM, SHOCK, CHAIN & STAND
-          Staggered (0.55s -> 1.60s)
-          ============================================================ */}
-      <g className="bp-layer bp-layer-engine" strokeLinecap="round" strokeLinejoin="round">
-        {/* Rocker cover / cylinder head top */}
-        <path
-          d="M 402 252
-             C 408 242, 424 240, 444 241
-             C 462 242, 470 248, 470 258
-             L 400 264 Z"
-          stroke="#4DB2FF"
-          strokeWidth="1.75"
-          pathLength="1"
-        />
-        {/* Cylinder barrel silhouette */}
-        <path
-          d="M 406 264 L 408 332 M 464 259 L 464 332"
-          stroke="#3AA3FF"
           strokeWidth="1.5"
           pathLength="1"
         />
-        {/* Classic air-cooled cylinder fins */}
-        {[270, 278, 286, 294, 302, 310, 318, 326].map((fy, idx) => (
-          <line
-            key={fy}
-            x1={392 + idx * 1.4}
-            y1={fy}
-            x2={474 - idx * 0.8}
-            y2={fy - 2}
-            stroke="#4DB2FF"
-            strokeOpacity={idx % 2 === 0 ? '0.88' : '0.62'}
-            strokeWidth={idx % 2 === 0 ? '1.35' : '1.05'}
-            pathLength="1"
-          />
-        ))}
-        {/* Pushrod tubes (classic vertical twin rods) */}
-        <line x1="454" y1="262" x2="454" y2="334" stroke="#7CC8FF" strokeOpacity="0.65" strokeWidth="1.35" pathLength="1" />
-        <line x1="460" y1="262" x2="460" y2="334" stroke="#7CC8FF" strokeOpacity="0.55" strokeWidth="1.2" pathLength="1" />
 
-        {/* Carburetor & intake manifold tucked behind cylinder */}
+        {/* Front small indicator / nacelle side pilot mount */}
+        <ellipse cx="758" cy="488" rx="11" ry="12" stroke="#4DB2FF" strokeOpacity="0.82" strokeWidth="2.2" pathLength="1" />
+
+        {/* Classic High-Swept Handlebar, Risers, Controls & Grip */}
         <path
-          d="M 468 286 L 496 282 L 502 296 L 498 310 L 474 312"
-          stroke="#3AA3FF"
-          strokeOpacity="0.82"
-          strokeWidth="1.3"
+          d="M 754 328 C 770 300, 788 282, 816 280 L 858 280"
+          stroke="#66BEFF"
+          strokeWidth="4.2"
           pathLength="1"
         />
-
-        {/* Sculpted Crankcase & Primary Cover */}
         <path
-          d="M 386 352
-             C 386 334, 408 328, 434 330
-             L 486 332
-             C 510 334, 524 352, 524 376
-             C 524 402, 506 416, 478 416
-             L 414 416
-             C 394 416, 386 400, 386 380 Z"
-          stroke="#5CB8FF"
-          strokeWidth="1.95"
-          pathLength="1"
-        />
-        {/* Inner oval clutch/timing cover */}
-        <path
-          d="M 400 374
-             C 400 356, 416 346, 438 346
-             C 462 346, 476 358, 476 376
-             C 476 394, 462 405, 438 405
-             C 414 405, 400 393, 400 374 Z"
+          d="M 766 334 C 782 308, 798 294, 822 292 L 852 292"
           stroke="#2E9BFF"
-          strokeOpacity="0.72"
-          strokeWidth="1.3"
+          strokeOpacity="0.65"
+          strokeWidth="2.2"
           pathLength="1"
         />
-        {/* Circular inspection cap */}
-        <circle cx="436" cy="376" r="14" stroke="#4DB2FF" strokeOpacity="0.75" strokeWidth="1.2" pathLength="1" />
-        {/* Gearbox rear boss */}
-        <circle cx="496" cy="374" r="18" stroke="#3AA3FF" strokeOpacity="0.75" strokeWidth="1.25" pathLength="1" />
-        {/* Kick-starter lever */}
+        {/* Handlebar switch housing & throttle grip */}
         <path
-          d="M 498 378 L 516 364 L 522 332 L 538 330"
-          stroke="#5CB8FF"
-          strokeWidth="1.5"
+          d="M 852 274 L 878 274 L 882 302 L 850 302 Z"
+          stroke="#56B8FF"
+          strokeWidth="2.6"
           pathLength="1"
         />
-
-        {/* Rear Swingarm */}
         <path
-          d="M 530 368 L 708 380 L 712 396 L 530 384 Z"
+          d="M 882 284 L 930 296 C 936 298, 936 312, 928 314 L 880 302"
+          stroke="#66BEFF"
+          strokeWidth="3.2"
+          pathLength="1"
+        />
+        {/* Clutch/brake lever */}
+        <path
+          d="M 850 304 L 842 324 L 858 326 L 866 306"
           stroke="#4DB2FF"
-          strokeWidth="1.8"
+          strokeWidth="2.2"
           pathLength="1"
         />
-        {/* Swingarm pivot bolt */}
-        <circle cx="532" cy="376" r="7.5" stroke="#5CB8FF" strokeWidth="1.25" pathLength="1" />
 
-        {/* Drive Chain & Upper Chain Guard */}
+        {/* Tall Classic Round Rear-View Mirror & Bent Stalk */}
         <path
-          d="M 526 360 L 686 352 C 708 352, 728 360, 738 374"
-          stroke="#3AA3FF"
-          strokeOpacity="0.82"
-          strokeWidth="1.5"
+          d="M 826 278 L 826 226 C 826 218, 832 212, 840 208 L 866 198"
+          stroke="#56B8FF"
+          strokeWidth="2.8"
           pathLength="1"
         />
-        <line
-          x1="516"
-          y1="398"
-          x2="704"
-          y2="412"
-          className="bp-dashed-detail"
+        <ellipse
+          cx="892"
+          cy="192"
+          rx="26"
+          ry="36"
+          transform="rotate(-10 892 192)"
+          stroke="#66BEFF"
+          strokeWidth="3.2"
+          pathLength="1"
+        />
+        <ellipse
+          cx="892"
+          cy="192"
+          rx="19"
+          ry="28"
+          transform="rotate(-10 892 192)"
           stroke="#2E9BFF"
-          strokeOpacity="0.58"
-          strokeWidth="1.2"
-          strokeDasharray="4 3"
-        />
-
-        {/* Exposed Rear Twin Coil Shock Absorber */}
-        <line x1="671" y1="248" x2="706" y2="372" stroke="#2E9BFF" strokeOpacity="0.65" strokeWidth="3.2" pathLength="1" />
-        {/* Top & bottom shock caps */}
-        <path d="M 664 252 L 681 247 L 685 262 L 668 267 Z" stroke="#5CB8FF" strokeWidth="1.35" pathLength="1" />
-        <path d="M 694 353 L 711 348 L 715 364 L 698 369 Z" stroke="#5CB8FF" strokeWidth="1.35" pathLength="1" />
-        {/* Shock coil windings */}
-        {SHOCK_COILS.map((d, idx) => (
-          <path key={idx} d={d} stroke="#7CC8FF" strokeOpacity="0.86" strokeWidth="1.35" pathLength="1" />
-        ))}
-
-        {/* Rider footpeg & rear brake lever */}
-        <circle cx="468" cy="422" r="5" stroke="#5CB8FF" strokeWidth="1.3" pathLength="1" />
-        <path d="M 468 422 L 420 416 L 414 409" stroke="#3AA3FF" strokeOpacity="0.8" strokeWidth="1.3" pathLength="1" />
-
-        {/* Parked Center Stand resting neatly on ground datum y=500 */}
-        <path
-          d="M 526 426 L 548 500 L 566 500 M 546 492 L 512 486"
-          stroke="#3AA3FF"
-          strokeOpacity="0.72"
+          strokeOpacity="0.52"
           strokeWidth="1.6"
           pathLength="1"
         />
       </g>
 
       {/* ============================================================
-          LAYER 4: FINE DETAILS (Spokes, Gaiters, Seat Pleats, Cables)
+          LAYER 3: ENGINE BLOCK, ROUND CRANKCASE, SWINGARM,
+          REAR COIL SHOCK, CHAIN, FOOTPEG & CENTER STAND
+          Staggered (0.55s -> 1.60s)
+          ============================================================ */}
+      <g className="bp-layer bp-layer-engine" strokeLinecap="round" strokeLinejoin="round">
+        {/* Cylinder Head Top Cap */}
+        <path
+          d="M 854 544 L 1004 544 L 1002 556 L 858 556 Z"
+          stroke="#56B8FF"
+          strokeWidth="2.8"
+          pathLength="1"
+        />
+        {/* 13 Crisp Horizontal Air-Cooled Cylinder Fins */}
+        {CYLINDER_FINS.map((fin) => (
+          <line
+            key={fin.y}
+            x1={fin.x1}
+            y1={fin.y}
+            x2={fin.x2}
+            y2={fin.y}
+            stroke="#56B8FF"
+            strokeOpacity={fin.op}
+            strokeWidth={fin.sw}
+            pathLength="1"
+          />
+        ))}
+        {/* Cylinder barrel inner vertical sides */}
+        <path
+          d="M 880 556 L 882 702 M 974 556 L 972 702"
+          stroke="#2E9BFF"
+          strokeOpacity="0.52"
+          strokeWidth="1.8"
+          pathLength="1"
+        />
+
+        {/* Carburetor & Air Filter Box tucked behind cylinder */}
+        <path
+          d="M 1002 572 L 1044 572 L 1054 590 L 1050 634 L 1008 634"
+          stroke="#4DB2FF"
+          strokeOpacity="0.82"
+          strokeWidth="2.2"
+          pathLength="1"
+        />
+        <rect
+          x="1084"
+          y="562"
+          width="66"
+          height="108"
+          rx="4"
+          stroke="#4DB2FF"
+          strokeOpacity="0.72"
+          strokeWidth="2.2"
+          pathLength="1"
+        />
+
+        {/* Classic Bullet Sculpted Oval Engine Crankcase & Primary Cover */}
+        <path
+          d="M 876 742
+             C 884 708, 922 694, 968 696
+             L 1068 698
+             C 1106 702, 1134 736, 1134 780
+             C 1134 824, 1104 854, 1062 854
+             L 942 854
+             C 898 854, 870 822, 872 778 Z"
+          stroke="#66BEFF"
+          strokeWidth="3.6"
+          pathLength="1"
+        />
+        {/* Inner rounded timing / clutch oval casing */}
+        <path
+          d="M 896 782
+             C 896 746, 928 726, 976 726
+             C 1024 726, 1056 748, 1056 784
+             C 1056 818, 1026 838, 976 838
+             C 928 838, 896 818, 896 782 Z"
+          stroke="#4DB2FF"
+          strokeOpacity="0.82"
+          strokeWidth="2.4"
+          pathLength="1"
+        />
+        {/* Round forward crankcase dome & center inspection cap */}
+        <circle cx="964" cy="788" r="44" stroke="#56B8FF" strokeOpacity="0.85" strokeWidth="2.4" pathLength="1" />
+        <circle cx="964" cy="788" r="24" stroke="#7CC8FF" strokeOpacity="0.72" strokeWidth="1.9" pathLength="1" />
+        {/* Upper cam cover hump */}
+        <path
+          d="M 976 726 C 986 708, 1018 704, 1044 714"
+          stroke="#4DB2FF"
+          strokeOpacity="0.74"
+          strokeWidth="2.2"
+          pathLength="1"
+        />
+        {/* Rear gearbox round cover */}
+        <circle cx="1158" cy="782" r="20" stroke="#56B8FF" strokeWidth="2.6" pathLength="1" />
+        <circle cx="1158" cy="782" r="10" stroke="#2E9BFF" strokeOpacity="0.62" strokeWidth="1.6" pathLength="1" />
+
+        {/* Rider Footpeg & Mount Assembly */}
+        <path
+          d="M 1052 848 L 1072 848 L 1072 898 C 1072 908, 1064 912, 1054 912 C 1046 912, 1042 906, 1042 896 Z"
+          stroke="#66BEFF"
+          strokeWidth="2.8"
+          pathLength="1"
+        />
+
+        {/* Rear Swingarm connecting pivot to axle */}
+        <path
+          d="M 1178 776 L 1488 784 L 1492 812 L 1176 804 Z"
+          stroke="#56B8FF"
+          strokeWidth="3.2"
+          pathLength="1"
+        />
+        {/* Swingarm chain tensioner adjuster */}
+        <rect
+          x="1464"
+          y="784"
+          width="32"
+          height="24"
+          rx="4"
+          stroke="#7CC8FF"
+          strokeOpacity="0.72"
+          strokeWidth="1.8"
+          pathLength="1"
+        />
+
+        {/* Exposed Rear Coil-Over Shock Absorber */}
+        <line x1="1364" y1="588" x2="1428" y2="782" stroke="#2E9BFF" strokeOpacity="0.62" strokeWidth="5.4" pathLength="1" />
+        {/* Upper shock mount eye & chrome shroud cup */}
+        <circle cx="1362" cy="584" r="14" stroke="#66BEFF" strokeWidth="2.6" pathLength="1" />
+        <path
+          d="M 1350 606 L 1384 594 L 1394 624 L 1360 636 Z"
+          stroke="#66BEFF"
+          strokeWidth="2.8"
+          pathLength="1"
+        />
+        {/* Lower shock spring seat collar */}
+        <path
+          d="M 1404 744 L 1438 732 L 1444 752 L 1410 764 Z"
+          stroke="#66BEFF"
+          strokeWidth="2.8"
+          pathLength="1"
+        />
+        {/* 9 Crisp Diagonal Coil Spring Windings */}
+        {SHOCK_COILS.map((d, idx) => (
+          <path key={idx} d={d} stroke="#8AD0FF" strokeOpacity="0.92" strokeWidth="2.6" pathLength="1" />
+        ))}
+
+        {/* Parked Center Stand resting neatly on ground baseline y=1020 */}
+        <path
+          d="M 1142 908 L 1178 1020 L 1208 1020 M 1172 1002 L 1106 992"
+          stroke="#4DB2FF"
+          strokeOpacity="0.82"
+          strokeWidth="2.8"
+          pathLength="1"
+        />
+      </g>
+
+      {/* ============================================================
+          LAYER 4: FINE DETAILS (Spokes, Brake Slots, Seat Ribs,
+          Fender Stays, Cables, Chain & Crankcase Bolts)
           Draws in last (0.78s -> 1.78s)
           ============================================================ */}
       <g className="bp-layer bp-layer-details" strokeLinecap="round" strokeLinejoin="round">
         {/* Front Wheel Cross-Laced Spokes */}
-        <g stroke="#2E9BFF" strokeOpacity="0.34" strokeWidth="0.75">
+        <g stroke="#2E9BFF" strokeOpacity="0.34" strokeWidth="1.3">
           {FRONT_SPOKES.map((d, i) => (
             <path key={`fs-${i}`} d={d} pathLength="1" />
           ))}
         </g>
 
         {/* Rear Wheel Cross-Laced Spokes */}
-        <g stroke="#2E9BFF" strokeOpacity="0.34" strokeWidth="0.75">
+        <g stroke="#2E9BFF" strokeOpacity="0.34" strokeWidth="1.3">
           {REAR_SPOKES.map((d, i) => (
             <path key={`rs-${i}`} d={d} pathLength="1" />
           ))}
         </g>
 
-        {/* Front Brake Disc Ventilation Slots */}
-        <g stroke="#5CB8FF" strokeOpacity="0.48" strokeWidth="0.95">
+        {/* Front Disc Rotor Ventilation Slots */}
+        <g stroke="#66BEFF" strokeOpacity="0.48" strokeWidth="1.6">
           {FRONT_BRAKE_SLOTS.map((d, i) => (
             <path key={`bs-${i}`} d={d} pathLength="1" />
           ))}
         </g>
 
-        {/* Ribbed Fork Gaiters */}
-        <g stroke="#4DB2FF" strokeOpacity="0.72" strokeWidth="1.2">
-          {FORK_GAITERS.map((d, i) => (
-            <path key={`fg-${i}`} d={d} pathLength="1" />
+        {/* Ribbed Seat Tuck-and-Roll Stitch Lines */}
+        <g stroke="#4DB2FF" strokeOpacity="0.48" strokeWidth="1.6">
+          {SEAT_RIBS.map((d, i) => (
+            <path key={`sr-${i}`} d={d} pathLength="1" />
           ))}
         </g>
 
-        {/* Front Fender Stays to Axle */}
-        <path
-          d="M 164 294 L 212 380 M 292 316 L 222 382"
-          stroke="#2E9BFF"
-          strokeOpacity="0.58"
-          strokeWidth="1.15"
-          pathLength="1"
-        />
-
-        {/* Classic Horizontal Seat Pleats / Stitch Lines */}
-        <g stroke="#2E9BFF" strokeOpacity="0.36" strokeWidth="0.9">
-          {[544, 570, 596, 622, 648, 674, 700].map((sx) => (
-            <line key={`st-${sx}`} x1={sx} y1="219" x2={sx - 6} y2="237" pathLength="1" />
-          ))}
+        {/* Drive Chain Upper & Lower Runs */}
+        <g className="bp-dashed-detail" stroke="#2E9BFF" strokeOpacity="0.52" strokeWidth="1.8" strokeDasharray="7 6">
+          <line x1="1158" y1="762" x2="1474" y2="736" />
+          <line x1="1158" y1="842" x2="1474" y2="852" />
         </g>
 
-        {/* Control cable sweeping gracefully from lever into headlamp nacelle */}
+        {/* Front & Rear Brake/Clutch Control Cables */}
         <path
-          d="M 340 163 C 316 172, 294 180, 290 206"
+          d="M 796 294 C 760 330, 744 378, 720 436"
           stroke="#2E9BFF"
-          strokeOpacity="0.45"
-          strokeWidth="1"
+          strokeOpacity="0.46"
+          strokeWidth="1.7"
           pathLength="1"
         />
         <path
-          d="M 332 166 C 322 204, 302 288, 250 364"
+          d="M 760 478 C 722 574, 680 682, 616 764"
           stroke="#2E9BFF"
           strokeOpacity="0.38"
-          strokeWidth="0.95"
+          strokeWidth="1.6"
           pathLength="1"
         />
 
-        {/* Spark plug cap & lead wire */}
+        {/* Rear Pillion Footpeg Bracket */}
         <path
-          d="M 412 246 L 406 238 C 398 228, 386 226, 376 232"
-          stroke="#2E9BFF"
-          strokeOpacity="0.55"
-          strokeWidth="1.1"
+          d="M 1304 714 L 1326 764 L 1344 764"
+          stroke="#4DB2FF"
+          strokeOpacity="0.72"
+          strokeWidth="2.2"
           pathLength="1"
         />
 
-        {/* Small crankcase bolts */}
+        {/* Small Crankcase Perimeter Bolts */}
         <g className="bp-bolts">
           {[
-            [400, 355],
-            [416, 338],
-            [452, 338],
-            [476, 352],
-            [474, 398],
-            [440, 408],
-            [404, 394],
+            [892, 748],
+            [922, 714],
+            [984, 708],
+            [1054, 712],
+            [1106, 740],
+            [1116, 796],
+            [1086, 840],
+            [1018, 844],
+            [938, 844],
           ].map(([bx, by]) => (
             <circle
               key={`cb-${bx}-${by}`}
               cx={bx}
               cy={by}
-              r="2"
-              stroke="#5CB8FF"
-              strokeOpacity="0.55"
-              strokeWidth="0.9"
+              r="3.4"
+              stroke="#66BEFF"
+              strokeOpacity="0.58"
+              strokeWidth="1.5"
             />
           ))}
         </g>
       </g>
 
       {/* ============================================================
-          HEADLAMP GLOW POINT (single soft pulsing opacity-only light)
+          HEADLAMP GLOW POINT (single soft opacity-pulsing light)
           ============================================================ */}
       <g className="bp-headlamp-glow" pointerEvents="none">
         <circle
-          cx="241"
-          cy="222"
-          r="28"
+          cx="612"
+          cy="396"
+          r="54"
           fill={`url(#${glowGradId})`}
           filter={`url(#${bloomId})`}
         />
-        <circle cx="241" cy="222" r="5" fill="#DDF3FF" opacity="0.72" />
+        <circle cx="612" cy="396" r="10" fill="#E6F6FF" opacity="0.78" />
       </g>
     </svg>
   );

@@ -527,7 +527,7 @@
   position: relative;
   width: 100%;
   max-width: 1060px;
-  margin-right: clamp(-14px, -0.8vw, 0px);
+  margin-right: clamp(8px, 1.6vw, 28px);
   margin-bottom: clamp(4px, 2vh, 28px);
   overflow: hidden;
 }
