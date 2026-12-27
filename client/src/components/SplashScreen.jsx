@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import MotorcycleBlueprint from './MotorcycleBlueprint';
 import './splashScreen.css';
 
 const GARAGECARE_LOGO = '/images/garagecare-logo.jpeg';
+const BIKE_BLUEPRINT_IMG = '/assets/bullet-blueprint.jpg';
 
 const STATUS_MESSAGES = [
   'Connecting to your workshop...',
@@ -185,7 +185,18 @@ const SplashScreen = ({
           </div>
         </div>
         <div className="splash-bike-frame">
-          <MotorcycleBlueprint />
+          <div className="splash-bike-reveal">
+            <img
+              src={BIKE_BLUEPRINT_IMG}
+              alt=""
+              className="splash-bike-img"
+              width={1350}
+              height={740}
+              decoding="async"
+              draggable={false}
+            />
+          </div>
+          <span className="splash-headlamp-glow" />
           <div className="splash-scan-sweep" />
         </div>
       </div>
