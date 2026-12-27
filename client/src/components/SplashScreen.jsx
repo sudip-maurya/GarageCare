@@ -1,118 +1,156 @@
 import { useState, useEffect } from 'react';
-import { Building2, Clock, AlertTriangle, RefreshCw, Wrench } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+import MotorcycleBlueprint from './MotorcycleBlueprint';
 import './splashScreen.css';
 
 const GARAGECARE_LOGO = '/images/garagecare-logo.jpeg';
 
-const ROTATING_MESSAGES = [
-  'Garage khul raha hai... 🔧',
-  'Tools taiyaar ho rahe hain... 🛠️',
-  'Engine start ho raha hai... 🚗',
-  'Server ko jaga rahe hain... 😴'
+const STATUS_MESSAGES = [
+  'Connecting to your workshop...',
+  'Loading service records...',
+  "Checking today's jobs...",
+  'Almost ready...'
 ];
 
+const SLOW_LOAD_MESSAGE =
+  'Waking up the server — first load can take a little longer.';
+
+const ROTATE_INTERVAL_MS = 2200;
+const SLOW_LOAD_THRESHOLD_MS = 8000;
+
 /**
- * Branded Splash Screen for cold-start server wakeups
- * Matches the GarageCare dark blue SaaS theme.
+ * Branded GarageCare loading screen with blueprint motorcycle animation.
+ * Preserves existing timeout/retry props and loading behavior.
  */
 const SplashScreen = ({
   garageName,
   isTimeout = false,
   onRetry
 }) => {
-  const [currentMsgIndex, setCurrentMsgIndex] = useState(0);
+  const [msgIndex, setMsgIndex] = useState(0);
+  const [isSlowLoad, setIsSlowLoad] = useState(false);
   const [imgError, setImgError] = useState(false);
 
-  // Rotate messages every 3 seconds while loading
+  // Rotate status text every ~2.2s; stop and switch after 8s of loading
   useEffect(() => {
-    if (isTimeout) return;
+    if (isTimeout) return undefined;
 
-    const interval = setInterval(() => {
-      setCurrentMsgIndex((prev) => (prev + 1) % ROTATING_MESSAGES.length);
-    }, 3000);
+    const rotateTimer = setInterval(() => {
+      setMsgIndex((prev) => (prev + 1) % STATUS_MESSAGES.length);
+    }, ROTATE_INTERVAL_MS);
 
-    return () => clearInterval(interval);
+    const slowTimer = setTimeout(() => {
+      setIsSlowLoad(true);
+      clearInterval(rotateTimer);
+    }, SLOW_LOAD_THRESHOLD_MS);
+
+    return () => {
+      clearInterval(rotateTimer);
+      clearTimeout(slowTimer);
+    };
   }, [isTimeout]);
 
-  // Dynamic garage name fallback from localStorage if not provided via props
-  const resolvedGarageName =
-    garageName ||
-    (() => {
-      try {
-        return (
-          localStorage.getItem('gc_garage_name') ||
-          localStorage.getItem('garage_name') ||
-          'Maurya Automobiles'
-        );
-      } catch (_) {
-        return 'Maurya Automobiles';
-      }
-    })();
+  // Resolve garage name, defaulting cleanly to "MAURYA AUTOMOBILE"
+  const rawGarageName = (() => {
+    if (garageName && garageName.trim()) return garageName.trim();
+    try {
+      return (
+        localStorage.getItem('gc_garage_name') ||
+        localStorage.getItem('garage_name') ||
+        ''
+      ).trim();
+    } catch {
+      return '';
+    }
+  })();
 
-  const nameLen = (resolvedGarageName || '').length;
-  const isLongName = nameLen > 24;
-  const isVeryLongName = nameLen > 36;
+  const displayGarageName =
+    !rawGarageName || rawGarageName.toLowerCase() === 'maurya automobiles'
+      ? 'MAURYA AUTOMOBILE'
+      : rawGarageName.toUpperCase();
+
+  const allMessages = [...STATUS_MESSAGES, SLOW_LOAD_MESSAGE];
+  const activeMsgIndex = isSlowLoad ? STATUS_MESSAGES.length : msgIndex;
 
   return (
-    <div className="splash-container" role="status" aria-live="polite">
-      <div className="splash-bg-glow" aria-hidden="true" />
-
-      <div className="splash-card">
-        {/* Brand header */}
-        <div className="splash-brand-block">
-          <div className="splash-logo-wrap">
-            {!imgError ? (
-              <img
-                src={GARAGECARE_LOGO}
-                alt="GarageCare"
-                className="splash-logo-img"
-                onError={() => setImgError(true)}
+    <div className="splash-screen" role="status" aria-live="polite">
+      {/* Left-aligned Brand & Loading Content */}
+      <div className="splash-content">
+        <div className="splash-logo-wrap splash-enter splash-enter-1">
+          {!imgError ? (
+            <img
+              src={GARAGECARE_LOGO}
+              alt="GarageCare"
+              className="splash-logo-img"
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <svg
+              className="splash-logo-fallback"
+              viewBox="0 0 48 48"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <polygon
+                points="24,4 42,14 42,34 24,44 6,34 6,14"
+                stroke="#0F172A"
+                strokeWidth="3.2"
+                fill="none"
               />
-            ) : (
-              <div className="splash-logo-fallback">
-                <Wrench size={32} />
-              </div>
-            )}
-          </div>
-
-          <h1 className="splash-title">
-            Garage<span>Care</span>
-          </h1>
-
-          <div
-            className={`splash-garage-badge ${isVeryLongName ? 'badge-very-long' : isLongName ? 'badge-long' : ''}`}
-            title={resolvedGarageName}
-          >
-            <Building2 size={13} className="splash-garage-badge-icon" />
-            <span className="splash-garage-name">{resolvedGarageName}</span>
-          </div>
+              <line x1="16" y1="16" x2="32" y2="32" stroke="#0F172A" strokeWidth="3.6" strokeLinecap="round" />
+              <line x1="32" y1="16" x2="16" y2="32" stroke="#0F172A" strokeWidth="3.6" strokeLinecap="round" />
+            </svg>
+          )}
         </div>
 
-        {/* Animated Loader stage */}
-        <div className="splash-loader-stage" aria-hidden="true">
-          <div className="splash-spinner-track" />
-          <div className="splash-spinner-ring" />
-          <span className="splash-wrench-icon">🔧</span>
-        </div>
+        <h1 className="splash-wordmark splash-enter splash-enter-2">
+          Garage<span>Care</span>
+        </h1>
 
-        {/* Dynamic messages or Timeout / Retry state */}
+        <p className="splash-subtitle splash-enter splash-enter-3">
+          {displayGarageName}
+        </p>
+
+        <div className="splash-accent-line splash-enter splash-enter-4" aria-hidden="true" />
+
         {!isTimeout ? (
           <>
-            <div className="splash-msg-container">
-              <p key={currentMsgIndex} className="splash-msg-text">
-                {ROTATING_MESSAGES[currentMsgIndex]}
-              </p>
+            <div className="splash-status-stack splash-enter splash-enter-5">
+              {allMessages.map((text, idx) => {
+                const isActive = idx === activeMsgIndex;
+                return (
+                  <p
+                    key={text}
+                    className={`splash-status-text${isActive ? ' is-active' : ''}`}
+                    aria-hidden={!isActive}
+                  >
+                    {text}
+                  </p>
+                );
+              })}
             </div>
 
-            <p className="splash-note">
-              <Clock size={14} />
-              <span>First load may take 30-60 seconds</span>
-            </p>
+            <div
+              className="splash-progress-wrap splash-enter splash-enter-6"
+              role="progressbar"
+              aria-label="Loading GarageCare"
+            >
+              <div className="splash-progress-track">
+                <span className="splash-progress-fill" />
+              </div>
+            </div>
+
+            <div className="splash-dots splash-enter splash-enter-7" aria-hidden="true">
+              <span className="splash-dot" />
+              <span className="splash-dot" />
+              <span className="splash-dot" />
+            </div>
           </>
         ) : (
-          <div className="splash-timeout-box">
-            <div className="splash-timeout-alert">
-              <AlertTriangle size={18} />
+          <div className="splash-timeout-block splash-enter splash-enter-5">
+            <div className="splash-timeout-msg">
+              <AlertTriangle size={16} aria-hidden="true" />
               <span>Unable to reach the server. It may take a moment to wake up.</span>
             </div>
 
@@ -122,11 +160,20 @@ const SplashScreen = ({
               onClick={onRetry}
               autoFocus
             >
-              <RefreshCw size={17} />
-              <span>Server is not responding — Retry now</span>
+              <RefreshCw size={15} aria-hidden="true" />
+              <span>Retry connection</span>
             </button>
           </div>
         )}
+      </div>
+
+      {/* Right / Bottom Blueprint Motorcycle Stage */}
+      <div className="splash-bike-stage" aria-hidden="true">
+        <div className="splash-blueprint-grid" />
+        <div className="splash-bike-frame">
+          <MotorcycleBlueprint />
+          <div className="splash-scan-sweep" />
+        </div>
       </div>
     </div>
   );
