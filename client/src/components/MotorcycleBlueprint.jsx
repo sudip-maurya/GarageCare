@@ -34,19 +34,20 @@ function buildSpokes(cx, cy, hubR = 17, rimR = 74, pairs = 16) {
 
 /**
  * Generates faint blueprint registration "+" marks positioned behind the bike.
+ * Each mark receives a staggered slow fade timing so they breathe gently one by one.
  */
 const REGISTRATION_MARKS = [
-  { x: 90, y: 92 },
-  { x: 260, y: 68 },
-  { x: 468, y: 68 },
-  { x: 678, y: 68 },
-  { x: 848, y: 92 },
-  { x: 88, y: 274 },
-  { x: 468, y: 152 },
-  { x: 856, y: 274 },
-  { x: 86, y: 464 },
-  { x: 468, y: 466 },
-  { x: 856, y: 464 },
+  { x: 90, y: 92, delay: '0.4s', dur: '7.2s' },
+  { x: 260, y: 68, delay: '3.1s', dur: '8.0s' },
+  { x: 468, y: 68, delay: '1.6s', dur: '6.8s' },
+  { x: 678, y: 68, delay: '4.9s', dur: '7.6s' },
+  { x: 848, y: 92, delay: '2.3s', dur: '8.4s' },
+  { x: 88, y: 274, delay: '5.4s', dur: '7.0s' },
+  { x: 468, y: 152, delay: '0.9s', dur: '7.8s' },
+  { x: 856, y: 274, delay: '4.1s', dur: '6.6s' },
+  { x: 86, y: 464, delay: '2.8s', dur: '8.2s' },
+  { x: 468, y: 466, delay: '6.0s', dur: '7.4s' },
+  { x: 856, y: 464, delay: '1.2s', dur: '7.9s' },
 ];
 
 /**
@@ -198,14 +199,15 @@ const MotorcycleBlueprint = () => {
           <line x1="710" y1="513" x2="710" y2="523" />
         </g>
 
-        {/* Small "+" registration crosses */}
-        {REGISTRATION_MARKS.map(({ x, y }) => (
+        {/* Small "+" registration crosses — individually staggered gentle fade */}
+        {REGISTRATION_MARKS.map(({ x, y, delay, dur }) => (
           <path
             key={`${x}-${y}`}
+            className="bp-reg-mark"
             d={`M ${x - 5} ${y} H ${x + 5} M ${x} ${y - 5} V ${y + 5}`}
             stroke="#3DA6FF"
-            strokeOpacity="0.22"
             strokeWidth="1"
+            style={{ '--reg-delay': delay, '--reg-dur': dur }}
           />
         ))}
       </g>

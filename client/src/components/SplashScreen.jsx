@@ -170,6 +170,20 @@ const SplashScreen = ({
       {/* Right / Bottom Blueprint Motorcycle Stage */}
       <div className="splash-bike-stage" aria-hidden="true">
         <div className="splash-blueprint-grid" />
+        <div className="splash-measure-layer">
+          <div className="splash-measure-line is-h is-h1">
+            <span className="splash-measure-pulse" />
+          </div>
+          <div className="splash-measure-line is-h is-h2">
+            <span className="splash-measure-pulse" />
+          </div>
+          <div className="splash-measure-line is-v is-v1">
+            <span className="splash-measure-pulse" />
+          </div>
+          <div className="splash-measure-line is-v is-v2">
+            <span className="splash-measure-pulse" />
+          </div>
+        </div>
         <div className="splash-bike-frame">
           <MotorcycleBlueprint />
           <div className="splash-scan-sweep" />

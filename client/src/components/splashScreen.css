@@ -340,16 +340,187 @@
   flex-shrink: 0;
 }
 
-/* Faint blueprint dotted grid behind the bike only */
+/* Faint blueprint dotted grid behind the bike only — ultra-slow seamless drift */
 .splash-blueprint-grid {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(46, 155, 255, 0.22) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: right bottom;
+  overflow: hidden;
   -webkit-mask-image: radial-gradient(ellipse 84% 82% at 62% 62%, #000 32%, transparent 94%);
   mask-image: radial-gradient(ellipse 84% 82% at 62% 62%, #000 32%, transparent 94%);
-  opacity: 0.85;
+  opacity: 0.9;
+}
+
+.splash-blueprint-grid::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  background-image: radial-gradient(rgba(46, 155, 255, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: right bottom;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .splash-blueprint-grid::before {
+    will-change: transform;
+    animation: gc-grid-drift 28s linear infinite;
+  }
+}
+
+@keyframes gc-grid-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(24px, 24px, 0);
+  }
+}
+
+/* Faint horizontal & vertical measurement lines with sparse traveling pulses */
+.splash-measure-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 82% 80% at 58% 60%, #000 28%, transparent 92%);
+  mask-image: radial-gradient(ellipse 82% 80% at 58% 60%, #000 28%, transparent 92%);
+}
+
+.splash-measure-line {
+  position: absolute;
+  overflow: hidden;
+}
+
+.splash-measure-line.is-h {
+  left: 6%;
+  right: 2%;
+  height: 1px;
+  container-type: inline-size;
+  background-color: rgba(46, 155, 255, 0.065);
+}
+
+.splash-measure-line.is-h1 { top: 34%; }
+.splash-measure-line.is-h2 { bottom: 26%; }
+
+.splash-measure-line.is-v {
+  top: 12%;
+  bottom: 6%;
+  width: 1px;
+  container-type: size;
+  background-color: rgba(46, 155, 255, 0.06);
+}
+
+.splash-measure-line.is-v1 { left: 26%; }
+.splash-measure-line.is-v2 { right: 16%; }
+
+.splash-measure-pulse {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .splash-measure-pulse {
+    display: block;
+    position: absolute;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+
+  .splash-measure-line.is-h .splash-measure-pulse {
+    top: 0;
+    left: 0;
+    width: 110px;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(92, 184, 255, 0) 0%,
+      rgba(92, 184, 255, 0.45) 50%,
+      rgba(92, 184, 255, 0) 100%
+    );
+  }
+
+  .splash-measure-line.is-v .splash-measure-pulse {
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 92px;
+    background: linear-gradient(
+      180deg,
+      rgba(92, 184, 255, 0) 0%,
+      rgba(92, 184, 255, 0.45) 50%,
+      rgba(92, 184, 255, 0) 100%
+    );
+  }
+
+  /* Staggered 14s cycles so only 1-2 pulses are ever visible at once */
+  .splash-measure-line.is-h1 .splash-measure-pulse {
+    animation: gc-pulse-ltr 14s cubic-bezier(0.4, 0, 0.2, 1) 1.2s infinite;
+  }
+
+  .splash-measure-line.is-v2 .splash-measure-pulse {
+    animation: gc-pulse-ttb 14s cubic-bezier(0.4, 0, 0.2, 1) 4.6s infinite;
+  }
+
+  .splash-measure-line.is-h2 .splash-measure-pulse {
+    animation: gc-pulse-rtl 14s cubic-bezier(0.4, 0, 0.2, 1) 8.1s infinite;
+  }
+
+  .splash-measure-line.is-v1 .splash-measure-pulse {
+    animation: gc-pulse-btt 14s cubic-bezier(0.4, 0, 0.2, 1) 11.4s infinite;
+  }
+}
+
+@keyframes gc-pulse-ltr {
+  0% { transform: translateX(-100%); opacity: 0; }
+  4% { opacity: 0.24; }
+  20% { opacity: 0.18; }
+  26% { transform: translateX(100cqi); opacity: 0; }
+  100% { transform: translateX(100cqi); opacity: 0; }
+}
+
+@keyframes gc-pulse-rtl {
+  0% { transform: translateX(100cqi); opacity: 0; }
+  4% { opacity: 0.22; }
+  20% { opacity: 0.16; }
+  26% { transform: translateX(-100%); opacity: 0; }
+  100% { transform: translateX(-100%); opacity: 0; }
+}
+
+@keyframes gc-pulse-ttb {
+  0% { transform: translateY(-100%); opacity: 0; }
+  4% { opacity: 0.22; }
+  20% { opacity: 0.16; }
+  26% { transform: translateY(100cqb); opacity: 0; }
+  100% { transform: translateY(100cqb); opacity: 0; }
+}
+
+@keyframes gc-pulse-btt {
+  0% { transform: translateY(100cqb); opacity: 0; }
+  4% { opacity: 0.2; }
+  20% { opacity: 0.16; }
+  26% { transform: translateY(-100%); opacity: 0; }
+  100% { transform: translateY(-100%); opacity: 0; }
+}
+
+/* Registration "+" marks — gentle staggered fade in/out, static under reduced motion */
+.bp-reg-mark {
+  opacity: 0.1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bp-reg-mark {
+    opacity: 0.05;
+    animation: gc-reg-breathe var(--reg-dur, 7.4s) ease-in-out var(--reg-delay, 0s) infinite;
+  }
+}
+
+@keyframes gc-reg-breathe {
+  0%,
+  100% {
+    opacity: 0.04;
+  }
+  50% {
+    opacity: 0.14;
+  }
 }
 
 .splash-bike-frame {
@@ -602,7 +773,13 @@
   .splash-blueprint-grid {
     -webkit-mask-image: radial-gradient(ellipse 88% 76% at 50% 60%, #000 28%, transparent 94%);
     mask-image: radial-gradient(ellipse 88% 76% at 50% 60%, #000 28%, transparent 94%);
-    opacity: 0.62;
+    opacity: 0.72;
+  }
+
+  .splash-measure-layer {
+    -webkit-mask-image: radial-gradient(ellipse 86% 74% at 50% 60%, #000 24%, transparent 92%);
+    mask-image: radial-gradient(ellipse 86% 74% at 50% 60%, #000 24%, transparent 92%);
+    opacity: 0.85;
   }
 
   .splash-bike-frame {
