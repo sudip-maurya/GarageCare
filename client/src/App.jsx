@@ -28,6 +28,8 @@ const LAST_PING_KEY = 'gc_last_successful_ping';
 const PING_CACHE_DURATION_MS = 10 * 60 * 1000; // 10 minutes cache
 const SPLASH_DELAY_MS = 2000; // 2 seconds before showing splash
 const TIMEOUT_MS = 60000; // 60 seconds timeout
+// TEMPORARY: Show splash screen once for 6s after every refresh (remove after preview)
+const TEMP_PREVIEW_SPLASH_MS = 6000;
 
 /**
  * Check if a successful ping was stored within the last 10 minutes
@@ -66,6 +68,8 @@ function App() {
   const [isReady, setIsReady] = useState(isCacheValid);
   const [showSplash, setShowSplash] = useState(false);
   const [isTimeout, setIsTimeout] = useState(false);
+  // TEMPORARY: Hold splash visible for 6s after refresh
+  const [previewDone, setPreviewDone] = useState(TEMP_PREVIEW_SPLASH_MS <= 0);
   const [garageName, setGarageName] = useState(() => {
     try {
       return (
@@ -206,6 +210,25 @@ function App() {
     setShowSplash(true);
     startHealthCheck();
   };
+
+  useEffect(() => {
+    if (TEMP_PREVIEW_SPLASH_MS <= 0) return undefined;
+    const timer = setTimeout(() => {
+      setPreviewDone(true);
+    }, TEMP_PREVIEW_SPLASH_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // TEMPORARY: Keep splash screen visible for 6s after refresh (unless testing timeout)
+  if (!previewDone && !isTimeout) {
+    return (
+      <SplashScreen
+        garageName={garageName}
+        isTimeout={false}
+        onRetry={handleRetry}
+      />
+    );
+  }
 
   // While backend is being checked
   if (!isReady) {
