@@ -5,9 +5,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const MODEL_URL = '/assets/bullet-blueprint.glb';
 const FULL_TURN_SECONDS = 28; // Slow constant 360° auto-rotation when idle
 const DEFAULT_ELEV_DEG = 10; // Fixed gentle camera elevation
-const IDLE_RESUME_MS = 4000; // Pause auto-rotate for ~4s after interaction
+const IDLE_RESUME_MS = 1200; // Brief calm pause after settling back upright before auto-rotate resumes
+const RETURN_DURATION_MS = 800; // Soft ease-out spring-back duration (~700–900ms)
 const CAM_DIST = 3.25; // Fixed distance (zoom & pan disabled)
-const DOUBLE_TAP_MS = 320; // Double-tap window to reset on touch devices
 
 const WORLD_X = new THREE.Vector3(1, 0, 0);
 const WORLD_Y = new THREE.Vector3(0, 1, 0);
@@ -33,8 +33,8 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 /**
  * Real-time Three.js glowing blueprint renderer for the classic motorcycle GLB.
- * Full 360° free quaternion trackball rotation (including upside down), inertia,
- * gentle hover-follow, double-click/double-tap upright reset, and idle auto-rotation.
+ * Full 360° free quaternion trackball rotation while dragging; smoothly springs back
+ * via the shortest path (~800ms ease-out) to upright side profile on release.
  */
 const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) => {
   const containerRef = useRef(null);
@@ -54,10 +54,11 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
     let lastTime = 0;
     let hasNotifiedDrag = false;
 
-    // Quaternion orientation state — free 360° in every direction (zero gimbal lock, zero clamps)
+    // Quaternion orientation state — free 360° while dragging, shortest-path spring-back on release
     const homeQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_Y, -Math.PI / 2);
     const targetQuat = homeQuat.clone();
     const currentQuat = homeQuat.clone();
+    const returnStartQuat = new THREE.Quaternion();
 
     // Reusable scratch quaternions (zero per-frame allocations)
     const qYaw = new THREE.Quaternion();
@@ -65,10 +66,6 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
     const qDelta = new THREE.Quaternion();
     const qHover = new THREE.Quaternion();
     const qAuto = new THREE.Quaternion();
-
-    // Angular inertia velocities (radians per frame step)
-    let velYaw = 0;
-    let velPitch = 0;
 
     // Gentle hover-follow offsets (applied on top without altering saved orientation)
     let hoverYawTarget = 0;
@@ -78,12 +75,11 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
 
     let isPointerInside = false;
     let isDragging = false;
+    let isReturning = false;
+    let returnStartTime = 0;
     let activePointerId = null;
     let lastPointerX = 0;
     let lastPointerY = 0;
-    let pointerDownX = 0;
-    let pointerDownY = 0;
-    let lastTapTime = 0;
     let lastInteractionTime = -Infinity;
     let hasModelLoaded = false;
 
@@ -94,13 +90,19 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
     const geometriesToDispose = [];
     const materialsToDispose = [];
 
-    const resetToUpright = () => {
-      targetQuat.copy(homeQuat);
-      velYaw = 0;
-      velPitch = 0;
-      hoverYawTarget = 0;
-      hoverPitchTarget = 0;
-      lastInteractionTime = performance.now();
+    const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+
+    const startReturn = () => {
+      returnStartQuat.copy(currentQuat);
+      // Guarantee shortest rotation path (never spin extra rounds)
+      if (returnStartQuat.dot(homeQuat) < 0) {
+        returnStartQuat.x = -returnStartQuat.x;
+        returnStartQuat.y = -returnStartQuat.y;
+        returnStartQuat.z = -returnStartQuat.z;
+        returnStartQuat.w = -returnStartQuat.w;
+      }
+      isReturning = true;
+      returnStartTime = performance.now();
     };
 
     try {
@@ -228,14 +230,15 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
 
       const onPointerDown = (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
+        // Cancel any active spring-back immediately and take over from exact live angle (no jump)
+        if (isReturning) {
+          isReturning = false;
+          targetQuat.copy(currentQuat);
+        }
         isDragging = true;
         activePointerId = e.pointerId;
         lastPointerX = e.clientX;
         lastPointerY = e.clientY;
-        pointerDownX = e.clientX;
-        pointerDownY = e.clientY;
-        velYaw = 0;
-        velPitch = 0;
         hoverYawTarget = 0;
         hoverPitchTarget = 0;
         lastInteractionTime = performance.now();
@@ -270,14 +273,12 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
           qDelta.copy(qYaw).multiply(qPitch);
           targetQuat.premultiply(qDelta).normalize();
 
-          velYaw = dYaw;
-          velPitch = dPitch;
           lastInteractionTime = now;
           return;
         }
 
-        // Gentle hover-follow on desktop when not dragging and reduced motion is off
-        if (!reducedMotion && e.pointerType === 'mouse' && isPointerInside) {
+        // Gentle hover-follow on desktop when not dragging, not returning, and reduced motion is off
+        if (!reducedMotion && !isReturning && e.pointerType === 'mouse' && isPointerInside) {
           const rect = canvas.getBoundingClientRect();
           if (rect.width > 0 && rect.height > 0) {
             const nx = (e.clientX - rect.left) / rect.width - 0.5;
@@ -292,20 +293,6 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
       const endDrag = (e) => {
         if (!isDragging || (e && activePointerId !== null && e.pointerId !== activePointerId)) return;
 
-        // Detect quick double-tap on touch devices to reset upright
-        if (e && e.pointerType !== 'mouse') {
-          const moved = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
-          const now = performance.now();
-          if (moved < 14) {
-            if (now - lastTapTime < DOUBLE_TAP_MS) {
-              resetToUpright();
-              lastTapTime = 0;
-            } else {
-              lastTapTime = now;
-            }
-          }
-        }
-
         isDragging = false;
         if (activePointerId !== null) {
           try {
@@ -317,10 +304,8 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         }
         canvas.classList.remove('is-dragging');
         lastInteractionTime = performance.now();
-      };
-
-      const onDoubleClick = () => {
-        resetToUpright();
+        // Smoothly spring back to upright classic side-profile view on release
+        startReturn();
       };
 
       canvas.addEventListener('pointerenter', onPointerEnter);
@@ -329,7 +314,6 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
       canvas.addEventListener('pointermove', onPointerMove);
       canvas.addEventListener('pointerup', endDrag);
       canvas.addEventListener('pointercancel', endDrag);
-      canvas.addEventListener('dblclick', onDoubleClick);
 
       const renderFrame = (now) => {
         if (disposed) return;
@@ -341,38 +325,39 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         const dt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
 
-        // Smooth trackball glide inertia after release
-        if (!isDragging && (Math.abs(velYaw) > 0.0001 || Math.abs(velPitch) > 0.0001)) {
-          qYaw.setFromAxisAngle(WORLD_Y, velYaw);
-          qPitch.setFromAxisAngle(WORLD_X, velPitch);
-          qDelta.copy(qYaw).multiply(qPitch);
-          targetQuat.premultiply(qDelta).normalize();
-
-          const decay = Math.pow(0.06, dt);
-          velYaw *= decay;
-          velPitch *= decay;
-        }
-
-        // Resume slow vertical-axis auto-rotation from whatever orientation user left it in
-        const idleElapsed = now - lastInteractionTime;
-        const shouldAutoRotate =
-          !reducedMotion &&
-          !isDragging &&
-          !isPointerInside &&
-          (lastInteractionTime === -Infinity || idleElapsed >= IDLE_RESUME_MS);
-
-        if (shouldAutoRotate) {
-          qAuto.setFromAxisAngle(WORLD_Y, ((Math.PI * 2) / FULL_TURN_SECONDS) * dt);
-          targetQuat.premultiply(qAuto).normalize();
-        }
-
-        // Smooth quaternion slerp + gentle hover offset
-        const rotLerp = 1 - Math.exp(-10 * dt);
         const hoverLerp = 1 - Math.exp(-6 * dt);
-
-        currentQuat.slerp(targetQuat, rotLerp);
         hoverYawCurrent += (hoverYawTarget - hoverYawCurrent) * hoverLerp;
         hoverPitchCurrent += (hoverPitchTarget - hoverPitchCurrent) * hoverLerp;
+
+        if (isReturning) {
+          // Shortest-path ease-out spring-back (~800ms), no auto-rotation while returning
+          const progress = clamp((now - returnStartTime) / RETURN_DURATION_MS, 0, 1);
+          currentQuat.slerpQuaternions(returnStartQuat, homeQuat, easeOutQuart(progress));
+          targetQuat.copy(currentQuat);
+
+          if (progress >= 1) {
+            isReturning = false;
+            currentQuat.copy(homeQuat);
+            targetQuat.copy(homeQuat);
+            lastInteractionTime = now;
+          }
+        } else {
+          // Resume slow vertical-axis auto-rotation only after bike has settled upright
+          const idleElapsed = now - lastInteractionTime;
+          const shouldAutoRotate =
+            !reducedMotion &&
+            !isDragging &&
+            !isPointerInside &&
+            (lastInteractionTime === -Infinity || idleElapsed >= IDLE_RESUME_MS);
+
+          if (shouldAutoRotate) {
+            qAuto.setFromAxisAngle(WORLD_Y, ((Math.PI * 2) / FULL_TURN_SECONDS) * dt);
+            targetQuat.premultiply(qAuto).normalize();
+          }
+
+          const rotLerp = 1 - Math.exp(-12 * dt);
+          currentQuat.slerp(targetQuat, rotLerp);
+        }
 
         qYaw.setFromAxisAngle(WORLD_Y, hoverYawCurrent);
         qPitch.setFromAxisAngle(WORLD_X, hoverPitchCurrent);
@@ -493,7 +478,6 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerup', endDrag);
         canvas.removeEventListener('pointercancel', endDrag);
-        canvas.removeEventListener('dblclick', onDoubleClick);
         canvas.removeEventListener('webglcontextlost', handleContextLost);
         if (canvas.parentNode === container) {
           container.removeChild(canvas);
