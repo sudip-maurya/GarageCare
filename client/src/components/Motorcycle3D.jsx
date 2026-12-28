@@ -6,7 +6,7 @@ const MODEL_URL = '/assets/bullet-blueprint.glb';
 const FULL_TURN_SECONDS = 28; // Slow constant 360° auto-rotation when idle
 const DEFAULT_ELEV_DEG = 10; // Fixed gentle camera elevation
 const IDLE_RESUME_MS = 1200; // Brief calm pause after settling back upright before auto-rotate resumes
-const RETURN_DURATION_MS = 800; // Soft ease-out spring-back duration (~700–900ms)
+const RETURN_DURATION_MS = 1800; // Slow floating ease-in-out spring-back (~1.6–2.0s)
 const CAM_DIST = 3.25; // Fixed distance (zoom & pan disabled)
 
 const WORLD_X = new THREE.Vector3(1, 0, 0);
@@ -90,7 +90,9 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
     const geometriesToDispose = [];
     const materialsToDispose = [];
 
-    const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+    const easeInOutCubic = (t) => (
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+    );
 
     const startReturn = () => {
       returnStartQuat.copy(currentQuat);
@@ -262,10 +264,11 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
           lastPointerX = e.clientX;
           lastPointerY = e.clientY;
 
-          // Proportional speed: full screen-width drag turns ~220°
-          const radPerPx = THREE.MathUtils.degToRad(220) / Math.max(window.innerWidth, 320);
-          const dYaw = dx * radPerPx;
-          const dPitch = dy * radPerPx;
+          // Horizontal stays at ~220° per screen width; vertical flips 180° in half the screen height
+          const yawRadPerPx = THREE.MathUtils.degToRad(220) / Math.max(window.innerWidth, 320);
+          const pitchRadPerPx = THREE.MathUtils.degToRad(360) / Math.max(window.innerHeight, 320);
+          const dYaw = dx * yawRadPerPx;
+          const dPitch = dy * pitchRadPerPx;
 
           // Screen-space trackball quaternion premultiplication (free 360°, zero gimbal lock)
           qYaw.setFromAxisAngle(WORLD_Y, dYaw);
@@ -314,6 +317,7 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
       canvas.addEventListener('pointermove', onPointerMove);
       canvas.addEventListener('pointerup', endDrag);
       canvas.addEventListener('pointercancel', endDrag);
+      canvas.addEventListener('lostpointercapture', endDrag);
 
       const renderFrame = (now) => {
         if (disposed) return;
@@ -330,9 +334,9 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         hoverPitchCurrent += (hoverPitchTarget - hoverPitchCurrent) * hoverLerp;
 
         if (isReturning) {
-          // Shortest-path ease-out spring-back (~800ms), no auto-rotation while returning
+          // Shortest-path ease-in-out floating spring-back (~1.8s), no auto-rotation while returning
           const progress = clamp((now - returnStartTime) / RETURN_DURATION_MS, 0, 1);
-          currentQuat.slerpQuaternions(returnStartQuat, homeQuat, easeOutQuart(progress));
+          currentQuat.slerpQuaternions(returnStartQuat, homeQuat, easeInOutCubic(progress));
           targetQuat.copy(currentQuat);
 
           if (progress >= 1) {
@@ -355,7 +359,8 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
             targetQuat.premultiply(qAuto).normalize();
           }
 
-          const rotLerp = 1 - Math.exp(-12 * dt);
+          // Crisp zero-resistance response while dragging, smooth settle when idle
+          const rotLerp = 1 - Math.exp(-(isDragging ? 24 : 12) * dt);
           currentQuat.slerp(targetQuat, rotLerp);
         }
 
@@ -478,6 +483,7 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerup', endDrag);
         canvas.removeEventListener('pointercancel', endDrag);
+        canvas.removeEventListener('lostpointercapture', endDrag);
         canvas.removeEventListener('webglcontextlost', handleContextLost);
         if (canvas.parentNode === container) {
           container.removeChild(canvas);
