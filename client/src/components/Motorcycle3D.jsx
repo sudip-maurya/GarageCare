@@ -4,11 +4,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const MODEL_URL = '/assets/bullet-blueprint.glb';
 const FULL_TURN_SECONDS = 28; // Slow constant 360° auto-rotation when idle
-const DEFAULT_ELEV_DEG = 10; // Slight initial camera elevation
-const MIN_ELEV_DEG = 0; // Never go below the floor
-const MAX_ELEV_DEG = 25; // Never flip overhead
+const DEFAULT_ELEV_DEG = 10; // Fixed gentle camera elevation
 const IDLE_RESUME_MS = 4000; // Pause auto-rotate for ~4s after interaction
 const CAM_DIST = 3.25; // Fixed distance (zoom & pan disabled)
+const DOUBLE_TAP_MS = 320; // Double-tap window to reset on touch devices
+
+const WORLD_X = new THREE.Vector3(1, 0, 0);
+const WORLD_Y = new THREE.Vector3(0, 1, 0);
 
 /**
  * Checks whether the current browser/device should safely run the 3D blueprint renderer.
@@ -31,7 +33,8 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 /**
  * Real-time Three.js glowing blueprint renderer for the classic motorcycle GLB.
- * Supports smooth mouse/touch drag rotation, inertia, subtle hover-follow, and idle auto-rotation.
+ * Full 360° free quaternion trackball rotation (including upside down), inertia,
+ * gentle hover-follow, double-click/double-tap upright reset, and idle auto-rotation.
  */
 const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) => {
   const containerRef = useRef(null);
@@ -51,24 +54,36 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
     let lastTime = 0;
     let hasNotifiedDrag = false;
 
-    // Rotation state — classic left-facing side profile at start
-    let targetYaw = -Math.PI / 2;
-    let currentYaw = targetYaw;
-    let yawVelocity = 0;
+    // Quaternion orientation state — free 360° in every direction (zero gimbal lock, zero clamps)
+    const homeQuat = new THREE.Quaternion().setFromAxisAngle(WORLD_Y, -Math.PI / 2);
+    const targetQuat = homeQuat.clone();
+    const currentQuat = homeQuat.clone();
 
-    let targetElevDeg = DEFAULT_ELEV_DEG;
-    let currentElevDeg = DEFAULT_ELEV_DEG;
+    // Reusable scratch quaternions (zero per-frame allocations)
+    const qYaw = new THREE.Quaternion();
+    const qPitch = new THREE.Quaternion();
+    const qDelta = new THREE.Quaternion();
+    const qHover = new THREE.Quaternion();
+    const qAuto = new THREE.Quaternion();
 
+    // Angular inertia velocities (radians per frame step)
+    let velYaw = 0;
+    let velPitch = 0;
+
+    // Gentle hover-follow offsets (applied on top without altering saved orientation)
     let hoverYawTarget = 0;
     let hoverYawCurrent = 0;
-    let hoverElevTarget = 0;
-    let hoverElevCurrent = 0;
+    let hoverPitchTarget = 0;
+    let hoverPitchCurrent = 0;
 
     let isPointerInside = false;
     let isDragging = false;
     let activePointerId = null;
     let lastPointerX = 0;
     let lastPointerY = 0;
+    let pointerDownX = 0;
+    let pointerDownY = 0;
+    let lastTapTime = 0;
     let lastInteractionTime = -Infinity;
     let hasModelLoaded = false;
 
@@ -79,10 +94,13 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
     const geometriesToDispose = [];
     const materialsToDispose = [];
 
-    const updateCamera = (elevDeg) => {
-      const elevRad = THREE.MathUtils.degToRad(clamp(elevDeg, MIN_ELEV_DEG, MAX_ELEV_DEG));
-      camera.position.set(0, Math.sin(elevRad) * CAM_DIST, Math.cos(elevRad) * CAM_DIST);
-      camera.lookAt(0, -0.02, 0);
+    const resetToUpright = () => {
+      targetQuat.copy(homeQuat);
+      velYaw = 0;
+      velPitch = 0;
+      hoverYawTarget = 0;
+      hoverPitchTarget = 0;
+      lastInteractionTime = performance.now();
     };
 
     try {
@@ -92,7 +110,9 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
       const height = container.clientHeight || 416;
 
       camera = new THREE.PerspectiveCamera(28, width / height, 0.1, 100);
-      updateCamera(DEFAULT_ELEV_DEG);
+      const elevRad = THREE.MathUtils.degToRad(DEFAULT_ELEV_DEG);
+      camera.position.set(0, Math.sin(elevRad) * CAM_DIST, Math.cos(elevRad) * CAM_DIST);
+      camera.lookAt(0, -0.02, 0);
 
       renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -189,7 +209,7 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
       if (resizeObserver) resizeObserver.observe(container);
       window.addEventListener('resize', handleResize);
 
-      // Pointer & touch interaction handlers (drag rotates 360°, tilts 0–25°, no zoom/pan)
+      // Trackball-style pointer & touch rotation handlers (full 360° in all axes, no zoom/pan)
       const onPointerEnter = (e) => {
         if (e.pointerType === 'mouse') {
           isPointerInside = true;
@@ -200,7 +220,7 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
       const onPointerLeave = () => {
         isPointerInside = false;
         hoverYawTarget = 0;
-        hoverElevTarget = 0;
+        hoverPitchTarget = 0;
         if (!isDragging) {
           lastInteractionTime = performance.now();
         }
@@ -212,9 +232,12 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         activePointerId = e.pointerId;
         lastPointerX = e.clientX;
         lastPointerY = e.clientY;
-        yawVelocity = 0;
+        pointerDownX = e.clientX;
+        pointerDownY = e.clientY;
+        velYaw = 0;
+        velPitch = 0;
         hoverYawTarget = 0;
-        hoverElevTarget = 0;
+        hoverPitchTarget = 0;
         lastInteractionTime = performance.now();
         canvas.classList.add('is-dragging');
         try {
@@ -236,14 +259,19 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
           lastPointerX = e.clientX;
           lastPointerY = e.clientY;
 
-          // Full screen-width drag turns ~220° around vertical axis
-          const yawPerPx = THREE.MathUtils.degToRad(220) / Math.max(window.innerWidth, 320);
-          const deltaYaw = dx * yawPerPx;
-          targetYaw += deltaYaw;
-          yawVelocity = deltaYaw;
+          // Proportional speed: full screen-width drag turns ~220°
+          const radPerPx = THREE.MathUtils.degToRad(220) / Math.max(window.innerWidth, 320);
+          const dYaw = dx * radPerPx;
+          const dPitch = dy * radPerPx;
 
-          // Drag up/down tilts view gently between 0° and 25°
-          targetElevDeg = clamp(targetElevDeg + dy * 0.09, MIN_ELEV_DEG, MAX_ELEV_DEG);
+          // Screen-space trackball quaternion premultiplication (free 360°, zero gimbal lock)
+          qYaw.setFromAxisAngle(WORLD_Y, dYaw);
+          qPitch.setFromAxisAngle(WORLD_X, dPitch);
+          qDelta.copy(qYaw).multiply(qPitch);
+          targetQuat.premultiply(qDelta).normalize();
+
+          velYaw = dYaw;
+          velPitch = dPitch;
           lastInteractionTime = now;
           return;
         }
@@ -255,7 +283,7 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
             const nx = (e.clientX - rect.left) / rect.width - 0.5;
             const ny = (e.clientY - rect.top) / rect.height - 0.5;
             hoverYawTarget = clamp(nx * 0.34, -0.17, 0.17);
-            hoverElevTarget = clamp(ny * 6, -3, 3);
+            hoverPitchTarget = clamp(ny * 0.16, -0.08, 0.08);
             lastInteractionTime = now;
           }
         }
@@ -263,6 +291,21 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
 
       const endDrag = (e) => {
         if (!isDragging || (e && activePointerId !== null && e.pointerId !== activePointerId)) return;
+
+        // Detect quick double-tap on touch devices to reset upright
+        if (e && e.pointerType !== 'mouse') {
+          const moved = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+          const now = performance.now();
+          if (moved < 14) {
+            if (now - lastTapTime < DOUBLE_TAP_MS) {
+              resetToUpright();
+              lastTapTime = 0;
+            } else {
+              lastTapTime = now;
+            }
+          }
+        }
+
         isDragging = false;
         if (activePointerId !== null) {
           try {
@@ -276,12 +319,17 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         lastInteractionTime = performance.now();
       };
 
+      const onDoubleClick = () => {
+        resetToUpright();
+      };
+
       canvas.addEventListener('pointerenter', onPointerEnter);
       canvas.addEventListener('pointerleave', onPointerLeave);
       canvas.addEventListener('pointerdown', onPointerDown);
       canvas.addEventListener('pointermove', onPointerMove);
       canvas.addEventListener('pointerup', endDrag);
       canvas.addEventListener('pointercancel', endDrag);
+      canvas.addEventListener('dblclick', onDoubleClick);
 
       const renderFrame = (now) => {
         if (disposed) return;
@@ -293,13 +341,19 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         const dt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
 
-        // Smooth glide inertia after release
-        if (!isDragging && Math.abs(yawVelocity) > 0.0001) {
-          targetYaw += yawVelocity;
-          yawVelocity *= Math.pow(0.06, dt);
+        // Smooth trackball glide inertia after release
+        if (!isDragging && (Math.abs(velYaw) > 0.0001 || Math.abs(velPitch) > 0.0001)) {
+          qYaw.setFromAxisAngle(WORLD_Y, velYaw);
+          qPitch.setFromAxisAngle(WORLD_X, velPitch);
+          qDelta.copy(qYaw).multiply(qPitch);
+          targetQuat.premultiply(qDelta).normalize();
+
+          const decay = Math.pow(0.06, dt);
+          velYaw *= decay;
+          velPitch *= decay;
         }
 
-        // Auto-rotate slowly only when idle for ~4s (and not hovering, dragging, or reduced motion)
+        // Resume slow vertical-axis auto-rotation from whatever orientation user left it in
         const idleElapsed = now - lastInteractionTime;
         const shouldAutoRotate =
           !reducedMotion &&
@@ -308,21 +362,23 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
           (lastInteractionTime === -Infinity || idleElapsed >= IDLE_RESUME_MS);
 
         if (shouldAutoRotate) {
-          targetYaw += ((Math.PI * 2) / FULL_TURN_SECONDS) * dt;
+          qAuto.setFromAxisAngle(WORLD_Y, ((Math.PI * 2) / FULL_TURN_SECONDS) * dt);
+          targetQuat.premultiply(qAuto).normalize();
         }
 
-        // Smooth damping lerp for yaw, elevation, and gentle hover-follow
-        const yawLerp = 1 - Math.exp(-10 * dt);
+        // Smooth quaternion slerp + gentle hover offset
+        const rotLerp = 1 - Math.exp(-10 * dt);
         const hoverLerp = 1 - Math.exp(-6 * dt);
-        const elevLerp = 1 - Math.exp(-9 * dt);
 
-        currentYaw += (targetYaw - currentYaw) * yawLerp;
+        currentQuat.slerp(targetQuat, rotLerp);
         hoverYawCurrent += (hoverYawTarget - hoverYawCurrent) * hoverLerp;
-        currentElevDeg += (targetElevDeg - currentElevDeg) * elevLerp;
-        hoverElevCurrent += (hoverElevTarget - hoverElevCurrent) * hoverLerp;
+        hoverPitchCurrent += (hoverPitchTarget - hoverPitchCurrent) * hoverLerp;
 
-        pivot.rotation.y = currentYaw + hoverYawCurrent;
-        updateCamera(currentElevDeg + hoverElevCurrent);
+        qYaw.setFromAxisAngle(WORLD_Y, hoverYawCurrent);
+        qPitch.setFromAxisAngle(WORLD_X, hoverPitchCurrent);
+        qHover.copy(qYaw).multiply(qPitch);
+
+        pivot.quaternion.copy(qHover).multiply(currentQuat);
 
         renderer.render(scene, camera);
         rafId = requestAnimationFrame(renderFrame);
@@ -406,7 +462,7 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
           modelRoot.position.set(-center.x * scaleFactor, -center.y * scaleFactor, -center.z * scaleFactor);
           modelRoot.scale.setScalar(scaleFactor);
 
-          pivot.rotation.y = currentYaw;
+          pivot.quaternion.copy(currentQuat);
           pivot.add(modelRoot);
           hasModelLoaded = true;
 
@@ -437,6 +493,7 @@ const Motorcycle3D = ({ onReady, onError, onFirstDrag, reducedMotion = false }) 
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerup', endDrag);
         canvas.removeEventListener('pointercancel', endDrag);
+        canvas.removeEventListener('dblclick', onDoubleClick);
         canvas.removeEventListener('webglcontextlost', handleContextLost);
         if (canvas.parentNode === container) {
           container.removeChild(canvas);
