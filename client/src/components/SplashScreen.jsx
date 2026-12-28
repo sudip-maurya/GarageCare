@@ -31,6 +31,18 @@ const SplashScreen = ({
   const [isSlowLoad, setIsSlowLoad] = useState(false);
   const [imgError, setImgError] = useState(false);
 
+  // Ensure dark navy body/html background while loading screen is mounted (prevents white overscroll/flash)
+  useEffect(() => {
+    const prevBodyBg = document.body.style.backgroundColor;
+    const prevHtmlBg = document.documentElement.style.backgroundColor;
+    document.body.style.backgroundColor = '#050b18';
+    document.documentElement.style.backgroundColor = '#050b18';
+    return () => {
+      document.body.style.backgroundColor = prevBodyBg;
+      document.documentElement.style.backgroundColor = prevHtmlBg;
+    };
+  }, []);
+
   // Rotate status text every ~2.2s; stop and switch after 8s of loading
   useEffect(() => {
     if (isTimeout) return undefined;
