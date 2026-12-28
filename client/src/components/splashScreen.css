@@ -540,6 +540,7 @@
 
 .splash-3d-layer.is-visible {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .splash-3d-mount {
@@ -552,6 +553,35 @@
   display: block;
   width: 100%;
   height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.splash-3d-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+/* Subtle "Drag to rotate" hint under the 3D bike — fades out after first drag */
+.splash-drag-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(116, 178, 255, 0.52);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.splash-drag-hint.is-visible {
+  opacity: 1;
 }
 
 .splash-3d-floor-glow {

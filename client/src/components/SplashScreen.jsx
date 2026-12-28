@@ -59,6 +59,7 @@ const SplashScreen = ({
   );
   const [is3DReady, setIs3DReady] = useState(false);
   const [is3DFailed, setIs3DFailed] = useState(false);
+  const [hasDraggedBike, setHasDraggedBike] = useState(false);
 
   // Ensure dark navy body/html background while loading screen is mounted (prevents white overscroll/flash)
   useEffect(() => {
@@ -100,10 +101,15 @@ const SplashScreen = ({
     setIs3DReady(false);
   }, []);
 
-  const use3DMode = USE_3D_BIKE && !isReducedMotion && !is3DFailed;
+  const handleFirstDrag = useCallback(() => {
+    setHasDraggedBike(true);
+  }, []);
+
+  // Under reduced motion, 3D still mounts for manual drag (auto-rotation & hover-follow disabled)
+  const use3DMode = USE_3D_BIKE && !is3DFailed;
   const show3DActive = use3DMode && is3DReady;
   // Emergency fallback ONLY: never render the flat bike photo while 3D is loading normally
-  const show2DFallback = !USE_3D_BIKE || isReducedMotion || is3DFailed;
+  const show2DFallback = !USE_3D_BIKE || is3DFailed;
 
   const allMessages = [...STATUS_MESSAGES, SLOW_LOAD_MESSAGE];
   const activeMsgIndex = isSlowLoad ? STATUS_MESSAGES.length : msgIndex;
@@ -219,10 +225,24 @@ const SplashScreen = ({
             <div className={`splash-3d-layer${show3DActive ? ' is-visible' : ''}`}>
               <Bike3DErrorBoundary onError={handle3DError}>
                 <Suspense fallback={null}>
-                  <LazyMotorcycle3D onReady={handle3DReady} onError={handle3DError} />
+                  <LazyMotorcycle3D
+                    onReady={handle3DReady}
+                    onError={handle3DError}
+                    onFirstDrag={handleFirstDrag}
+                    reducedMotion={isReducedMotion}
+                  />
                 </Suspense>
               </Bike3DErrorBoundary>
             </div>
+          )}
+
+          {use3DMode && (
+            <span
+              className={`splash-drag-hint${show3DActive && !hasDraggedBike ? ' is-visible' : ''}`}
+              aria-hidden="true"
+            >
+              Drag to rotate
+            </span>
           )}
 
           {show2DFallback && <span className="splash-headlamp-glow" />}
