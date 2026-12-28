@@ -345,7 +345,7 @@
   align-items: center;
   flex-wrap: nowrap;
   white-space: nowrap;
-  gap: 11px;
+  gap: 8px;
   background: #ffffff;
   border: 1px solid transparent;
   padding: 5px 10px 5px 6px;
@@ -375,11 +375,13 @@
   color: #1e293b;
 }
 
-/* Silver/blue M mark directly on light header — no box, border, background, or padding */
+/* Silver/blue M mark directly on light header — compact, no box, border, background, or padding */
 .header-m-logo {
   display: block;
-  height: 36px;
+  height: 24px;
   width: auto;
+  max-height: 26px;
+  max-width: 88px;
   flex-shrink: 0;
   object-fit: contain;
   background: transparent;
@@ -402,7 +404,9 @@
   }
 
   .header-m-logo {
-    height: 30px;
+    height: 20px;
+    max-height: 22px;
+    max-width: 72px;
   }
 
   .header-profile-name {
