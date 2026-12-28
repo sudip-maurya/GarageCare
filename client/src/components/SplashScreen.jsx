@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense, Component } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import './splashScreen.css';
+
+// Simple one-line switch: set to false to instantly restore the flat blueprint image loading page
+const USE_3D_BIKE = true;
 
 const FULL_LOGO = '/assets/maurya-automobiles-logo-navbar.png';
 const BIKE_BLUEPRINT_IMG = '/assets/bullet-blueprint.jpg';
@@ -18,9 +21,32 @@ const SLOW_LOAD_MESSAGE =
 const ROTATE_INTERVAL_MS = 2200;
 const SLOW_LOAD_THRESHOLD_MS = 8000;
 
+// Lazy-load Three.js & GLTFLoader in a separate chunk strictly after first paint
+const LazyMotorcycle3D = lazy(() => import('./Motorcycle3D'));
+
+class Bike3DErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    if (this.props.onError) this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
 /**
  * Branded GarageCare loading screen with blueprint motorcycle animation.
- * Preserves existing timeout/retry props and loading behavior.
+ * Keeps the flat blueprint image as instant fallback; optionally cross-fades to a lazy 3D model.
  */
 const SplashScreen = ({
   isTimeout = false,
@@ -28,6 +54,9 @@ const SplashScreen = ({
 }) => {
   const [msgIndex, setMsgIndex] = useState(0);
   const [isSlowLoad, setIsSlowLoad] = useState(false);
+  const [shouldMount3D, setShouldMount3D] = useState(false);
+  const [is3DReady, setIs3DReady] = useState(false);
+  const [is3DFailed, setIs3DFailed] = useState(false);
 
   // Ensure dark navy body/html background while loading screen is mounted (prevents white overscroll/flash)
   useEffect(() => {
@@ -39,6 +68,19 @@ const SplashScreen = ({
       document.body.style.backgroundColor = prevBodyBg;
       document.documentElement.style.backgroundColor = prevHtmlBg;
     };
+  }, []);
+
+  // Defer mounting the 3D chunk until after first paint so it never blocks startup or routing
+  useEffect(() => {
+    if (!USE_3D_BIKE) return undefined;
+    if (typeof window === 'undefined') return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const timer = setTimeout(() => {
+      setShouldMount3D(true);
+    }, 120);
+
+    return () => clearTimeout(timer);
   }, []);
 
   // Rotate status text every ~2.2s; stop and switch after 8s of loading
@@ -59,6 +101,17 @@ const SplashScreen = ({
       clearTimeout(slowTimer);
     };
   }, [isTimeout]);
+
+  const handle3DReady = useCallback(() => {
+    setIs3DReady(true);
+  }, []);
+
+  const handle3DError = useCallback(() => {
+    setIs3DFailed(true);
+    setIs3DReady(false);
+  }, []);
+
+  const show3DActive = USE_3D_BIKE && shouldMount3D && !is3DFailed && is3DReady;
 
   const allMessages = [...STATUS_MESSAGES, SLOW_LOAD_MESSAGE];
   const activeMsgIndex = isSlowLoad ? STATUS_MESSAGES.length : msgIndex;
@@ -148,8 +201,14 @@ const SplashScreen = ({
             <span className="splash-measure-pulse" />
           </div>
         </div>
-        <div className="splash-bike-frame">
-          <div className="splash-bike-reveal">
+        <div className={`splash-bike-frame${show3DActive ? ' is-3d-active' : ''}`}>
+          {/* Soft subtle blue glow beneath the wheels in 3D mode */}
+          {USE_3D_BIKE && !is3DFailed && (
+            <div className={`splash-3d-floor-glow${show3DActive ? ' is-visible' : ''}`} />
+          )}
+
+          {/* Existing flat blueprint bike image — instant display & permanent fallback */}
+          <div className={`splash-bike-reveal splash-2d-layer${show3DActive ? ' is-faded-out' : ''}`}>
             <img
               src={BIKE_BLUEPRINT_IMG}
               alt=""
@@ -160,7 +219,19 @@ const SplashScreen = ({
               draggable={false}
             />
           </div>
-          <span className="splash-headlamp-glow" />
+
+          {/* Lazy-loaded real-time 3D blueprint bike — cross-fades smoothly over the flat image */}
+          {USE_3D_BIKE && shouldMount3D && !is3DFailed && (
+            <div className={`splash-3d-layer${show3DActive ? ' is-visible' : ''}`}>
+              <Bike3DErrorBoundary onError={handle3DError}>
+                <Suspense fallback={null}>
+                  <LazyMotorcycle3D onReady={handle3DReady} onError={handle3DError} />
+                </Suspense>
+              </Bike3DErrorBoundary>
+            </div>
+          )}
+
+          <span className={`splash-headlamp-glow${show3DActive ? ' is-3d-hidden' : ''}`} />
           <div className="splash-scan-sweep" />
         </div>
       </div>
