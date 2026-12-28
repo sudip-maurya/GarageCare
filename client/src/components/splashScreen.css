@@ -38,64 +38,21 @@
   flex-shrink: 0;
 }
 
-/* 1. White Rounded-Square Logo with Soft Blue Glow */
-.splash-logo-wrap {
-  width: 72px;
-  height: 72px;
-  border-radius: 16px;
-  background-color: #ffffff;
-  padding: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 24px;
-  box-shadow:
-    0 0 28px rgba(46, 155, 255, 0.36),
-    0 0 60px rgba(37, 99, 235, 0.18),
-    0 12px 30px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-}
-
-.splash-logo-img {
-  width: 100%;
-  height: 100%;
+/* 1. Full Transparent Maurya Automobiles Logo (no box, border, background, or shadow) */
+.splash-full-logo {
+  display: block;
+  width: clamp(320px, 26vw, 390px);
+  max-width: 100%;
+  height: auto;
   object-fit: contain;
-  display: block;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
-.splash-logo-fallback {
-  width: 44px;
-  height: 44px;
-  display: block;
-}
-
-/* 2. GarageCare Wordmark */
-.splash-wordmark {
-  margin: 0;
-  font-family: inherit;
-  font-size: 40px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-  color: #ffffff;
-}
-
-.splash-wordmark span {
-  color: #2e9bff;
-}
-
-/* 3. Workshop Name Sub-label */
-.splash-subtitle {
-  margin: 10px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  color: #7e95b5;
-}
-
-/* 4. Short Blue Accent Line */
+/* 2. Short Blue Accent Line */
 .splash-accent-line {
   width: 36px;
   height: 2px;
@@ -704,26 +661,16 @@
   .splash-content {
     width: 100%;
     max-width: none;
-    padding: clamp(36px, 8vh, 68px) 24px 16px;
+    align-items: center;
+    text-align: center;
+    padding: clamp(44px, 9vh, 72px) 24px 16px;
     flex-shrink: 0;
   }
 
-  .splash-logo-wrap {
-    width: 60px;
-    height: 60px;
-    border-radius: 14px;
-    padding: 5px;
-    margin-bottom: 18px;
-  }
-
-  .splash-wordmark {
-    font-size: 32px;
-  }
-
-  .splash-subtitle {
-    margin-top: 8px;
-    font-size: 11px;
-    letter-spacing: 0.2em;
+  .splash-full-logo {
+    width: min(260px, 82vw);
+    height: auto;
+    align-self: center;
   }
 
   .splash-accent-line {
@@ -741,7 +688,7 @@
   }
 
   .splash-progress-wrap {
-    width: min(320px, 100%);
+    width: min(300px, 100%);
     margin-bottom: 14px;
   }
 
@@ -800,14 +747,8 @@
     padding: 24px 20px 8px;
   }
 
-  .splash-logo-wrap {
-    width: 52px;
-    height: 52px;
-    margin-bottom: 12px;
-  }
-
-  .splash-wordmark {
-    font-size: 28px;
+  .splash-full-logo {
+    width: min(220px, 72vw);
   }
 
   .splash-accent-line {

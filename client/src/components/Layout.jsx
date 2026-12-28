@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import '../layout.css';
 
-const NAVBAR_LOGO = '/assets/maurya-automobiles-logo-navbar.png';
 const SHORT_LOGO = '/assets/maurya-automobiles-logo-short.png';
 const GARAGE_ICON = '/assets/maurya-automobiles-favicon.png';
 
@@ -221,14 +220,9 @@ const Layout = () => {
         <div className="app-brand mb-3">
           <Link to="/" className="app-brand-link" onClick={handleNavClick} aria-label="Maurya Automobiles home">
             <img
-              src={NAVBAR_LOGO}
-              alt="Maurya Automobiles"
-              className="app-brand-logo app-brand-logo-desktop"
-            />
-            <img
               src={SHORT_LOGO}
               alt="Maurya Automobiles"
-              className="app-brand-logo app-brand-logo-mobile"
+              className="app-brand-logo"
             />
           </Link>
         </div>

@@ -52,6 +52,7 @@
 
 .app-brand-logo {
   display: block;
+  height: 54px;
   width: auto;
   max-width: 100%;
   object-fit: contain;
@@ -60,22 +61,9 @@
   box-shadow: none;
 }
 
-.app-brand-logo-desktop {
-  height: 48px;
-}
-
-.app-brand-logo-mobile {
-  display: none;
-  height: 40px;
-}
-
 @media (max-width: 991.98px) {
-  .app-brand-logo-desktop {
-    display: none;
-  }
-
-  .app-brand-logo-mobile {
-    display: block;
+  .app-brand-logo {
+    height: 44px;
   }
 }
 

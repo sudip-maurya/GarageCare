@@ -1,10 +1,11 @@
 import { useState, useContext, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import {
-  Bike, User, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, Loader2,
+  User, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, Loader2,
 } from 'lucide-react';
 const loginBg = '/images/garage-bike.jpg';
+const SHORT_LOGO = '/assets/maurya-automobiles-logo-short.png';
 import './login.css';
 
 const Login = () => {
@@ -63,15 +64,13 @@ const Login = () => {
       {/* Left: branding + product messaging */}
       <div className="gc-login-left">
         <div className="gc-login-brand">
-          <span className="gc-login-logo">
-            <Bike size={24} strokeWidth={2.1} />
-          </span>
-          <div>
-            <h3 className="gc-login-brand-name">
-              Garage<span>Care</span>
-            </h3>
-            <p className="gc-login-brand-tag">Garage Management System</p>
-          </div>
+          <Link to="/" className="gc-login-brand-link" aria-label="Maurya Automobiles home">
+            <img
+              src={SHORT_LOGO}
+              alt="Maurya Automobiles"
+              className="gc-login-brand-logo"
+            />
+          </Link>
         </div>
 
         <div className="gc-login-copy">
