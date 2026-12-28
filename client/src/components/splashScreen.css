@@ -13,10 +13,7 @@
   height: 100svh;
   overflow: hidden;
   background-color: #050b18;
-  background-image:
-    radial-gradient(ellipse 58% 66% at 74% 62%, rgba(46, 155, 255, 0.1) 0%, rgba(16, 62, 130, 0.045) 45%, transparent 74%),
-    radial-gradient(ellipse 42% 52% at 12% 50%, rgba(37, 99, 235, 0.065) 0%, transparent 72%),
-    linear-gradient(135deg, #050b18 0%, #060c18 52%, #070d16 100%);
+  background-image: linear-gradient(135deg, #050b18 0%, #060c18 55%, #070d16 100%);
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: #f8fafc;
   user-select: none;
@@ -134,10 +131,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Fade old line completely out before new line fades in — zero overlap */
   .splash-status-text {
     transition:
-      opacity 0.38s ease,
-      transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 0.16s ease-out 0s,
+      transform 0.16s ease-out 0s;
+  }
+
+  .splash-status-text.is-active {
+    transition:
+      opacity 0.26s ease-out 0.2s,
+      transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
   }
 }
 
@@ -324,37 +328,36 @@
   }
 }
 
-/* ============================================================
-   RIGHT SIDE — BLUEPRINT MOTORCYCLE STAGE (approx. 54% width)
-   ============================================================ */
-.splash-bike-stage {
-  position: relative;
-  width: 54%;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  overflow: hidden;
-  pointer-events: none;
-  flex-shrink: 0;
-  mix-blend-mode: screen;
-}
-
-/* Faint blueprint dotted grid behind the bike only — ultra-slow seamless drift */
+/* Continuous full-screen blueprint dotted grid — ultra-slow seamless drift */
 .splash-blueprint-grid {
   position: absolute;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
-  -webkit-mask-image: radial-gradient(ellipse 84% 82% at 62% 62%, #000 32%, transparent 94%);
-  mask-image: radial-gradient(ellipse 84% 82% at 62% 62%, #000 32%, transparent 94%);
-  opacity: 0.9;
+  pointer-events: none;
+  /* Very faint behind left text side, slightly stronger behind right bike side */
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.26) 0%,
+    rgba(0, 0, 0, 0.34) 36%,
+    rgba(0, 0, 0, 0.85) 66%,
+    rgba(0, 0, 0, 0.92) 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.26) 0%,
+    rgba(0, 0, 0, 0.34) 36%,
+    rgba(0, 0, 0, 0.85) 66%,
+    rgba(0, 0, 0, 0.92) 100%
+  );
+  opacity: 0.95;
 }
 
 .splash-blueprint-grid::before {
   content: '';
   position: absolute;
   inset: -24px;
-  background-image: radial-gradient(rgba(46, 155, 255, 0.12) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(46, 155, 255, 0.13) 1px, transparent 1px);
   background-size: 24px 24px;
   background-position: right bottom;
   transform: translate3d(0, 0, 0);
@@ -376,14 +379,31 @@
   }
 }
 
+/* ============================================================
+   RIGHT SIDE — FULL-HEIGHT BLUEPRINT MOTORCYCLE STAGE (54%)
+   Flush with top, bottom and right edges — no card, no glow patch
+   ============================================================ */
+.splash-bike-stage {
+  position: relative;
+  width: 54%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  overflow: hidden;
+  pointer-events: none;
+  flex-shrink: 0;
+  mix-blend-mode: lighten;
+}
+
 /* Faint horizontal & vertical measurement lines with sparse traveling pulses */
 .splash-measure-layer {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 82% 80% at 58% 60%, #000 28%, transparent 92%);
-  mask-image: radial-gradient(ellipse 82% 80% at 58% 60%, #000 28%, transparent 92%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 94%, transparent 100%);
 }
 
 .splash-measure-line {
@@ -526,10 +546,16 @@
   object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
-  mix-blend-mode: screen;
-  /* Soft elliptical radial mask so corners & faint baked glow melt seamlessly with zero box edge */
-  -webkit-mask-image: radial-gradient(ellipse 52% 48% at 50% 52%, #000 62%, rgba(0, 0, 0, 0.55) 82%, transparent 100%);
-  mask-image: radial-gradient(ellipse 52% 48% at 50% 52%, #000 62%, rgba(0, 0, 0, 0.55) 82%, transparent 100%);
+  mix-blend-mode: lighten;
+  /* Gentle edge feather strictly outside the bike silhouette so every bike line stays 100% solid */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 5.5%, #000 94.5%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 5.5%, #000 94.5%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-composite: intersect;
 }
 
 /* ============================================================
@@ -564,58 +590,60 @@
   .splash-scan-sweep {
     display: block;
     position: absolute;
-    top: 4%;
-    bottom: 6%;
+    top: 8%;
+    bottom: 9%;
     left: 0;
     width: 18%;
     pointer-events: none;
     background: linear-gradient(
       90deg,
       rgba(46, 155, 255, 0) 0%,
-      rgba(46, 155, 255, 0.08) 38%,
-      rgba(120, 204, 255, 0.16) 50%,
-      rgba(46, 155, 255, 0.08) 62%,
+      rgba(46, 155, 255, 0.05) 36%,
+      rgba(120, 204, 255, 0.1) 50%,
+      rgba(46, 155, 255, 0.05) 64%,
       rgba(46, 155, 255, 0) 100%
     );
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
     opacity: 0;
-    transform: translateX(-140%);
+    transform: translateX(-130%);
     will-change: transform, opacity;
-    animation: gc-scan-sweep 3.2s cubic-bezier(0.4, 0, 0.2, 1) 1.95s infinite;
+    animation: gc-scan-sweep 3.8s linear 2.1s infinite;
   }
 }
 
 @keyframes gc-scan-sweep {
   0% {
-    transform: translateX(-120%);
+    transform: translateX(-130%);
     opacity: 0;
   }
-  10% {
-    opacity: 0.9;
+  12% {
+    opacity: 0;
   }
-  62% {
-    transform: translateX(580%);
-    opacity: 0.85;
+  26% {
+    opacity: 0.6;
   }
-  72% {
-    transform: translateX(620%);
+  52% {
+    opacity: 0.58;
+  }
+  68% {
+    transform: translateX(590%);
     opacity: 0;
   }
   100% {
-    transform: translateX(620%);
+    transform: translateX(590%);
     opacity: 0;
   }
 }
 
 /* ============================================================
-   HEADLAMP GLOW (single soft pulsing opacity point)
+   HEADLAMP GLOW (soft, even breath — no bright circular hotspot)
    ============================================================ */
 .splash-headlamp-glow {
   position: absolute;
   left: 30.8%;
   top: 30%;
-  width: 9.5%;
+  width: 9%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
@@ -623,20 +651,20 @@
   mix-blend-mode: screen;
   background: radial-gradient(
     circle,
-    rgba(226, 244, 255, 0.92) 0%,
-    rgba(92, 184, 255, 0.56) 24%,
-    rgba(46, 155, 255, 0.16) 56%,
-    rgba(46, 155, 255, 0) 76%
+    rgba(195, 232, 255, 0.46) 0%,
+    rgba(92, 184, 255, 0.24) 30%,
+    rgba(46, 155, 255, 0.08) 58%,
+    rgba(46, 155, 255, 0) 80%
   );
-  opacity: 0.42;
+  opacity: 0.34;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .splash-headlamp-glow {
     opacity: 0;
     animation:
-      gc-headlamp-fade-in 0.6s ease-out 1.45s forwards,
-      gc-headlamp-pulse 3.2s ease-in-out 2.05s infinite;
+      gc-headlamp-fade-in 0.7s ease-out 1.5s forwards,
+      gc-headlamp-pulse 3.6s ease-in-out 2.2s infinite;
   }
 }
 
@@ -645,17 +673,17 @@
     opacity: 0;
   }
   to {
-    opacity: 0.48;
+    opacity: 0.32;
   }
 }
 
 @keyframes gc-headlamp-pulse {
   0%,
   100% {
-    opacity: 0.24;
+    opacity: 0.18;
   }
   50% {
-    opacity: 0.84;
+    opacity: 0.56;
   }
 }
 
@@ -668,9 +696,8 @@
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    background-image:
-      radial-gradient(ellipse 90% 48% at 50% 82%, rgba(46, 155, 255, 0.095) 0%, rgba(16, 62, 130, 0.04) 48%, transparent 78%),
-      linear-gradient(180deg, #050b18 0%, #060c18 60%, #070d16 100%);
+    background-color: #050b18;
+    background-image: linear-gradient(180deg, #050b18 0%, #060c18 60%, #070d16 100%);
   }
 
   .splash-content {
@@ -728,14 +755,26 @@
   }
 
   .splash-blueprint-grid {
-    -webkit-mask-image: radial-gradient(ellipse 88% 76% at 50% 60%, #000 28%, transparent 94%);
-    mask-image: radial-gradient(ellipse 88% 76% at 50% 60%, #000 28%, transparent 94%);
-    opacity: 0.72;
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.25) 0%,
+      rgba(0, 0, 0, 0.4) 42%,
+      rgba(0, 0, 0, 0.85) 75%,
+      rgba(0, 0, 0, 0.82) 100%
+    );
+    mask-image: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.25) 0%,
+      rgba(0, 0, 0, 0.4) 42%,
+      rgba(0, 0, 0, 0.85) 75%,
+      rgba(0, 0, 0, 0.82) 100%
+    );
+    opacity: 0.88;
   }
 
   .splash-measure-layer {
-    -webkit-mask-image: radial-gradient(ellipse 86% 74% at 50% 60%, #000 24%, transparent 92%);
-    mask-image: radial-gradient(ellipse 86% 74% at 50% 60%, #000 24%, transparent 92%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 92%, transparent 100%);
     opacity: 0.85;
   }
 

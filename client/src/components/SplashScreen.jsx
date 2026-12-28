@@ -74,6 +74,9 @@ const SplashScreen = ({
 
   return (
     <div className="splash-screen" role="status" aria-live="polite">
+      {/* Continuous full-screen blueprint dotted grid (faint left, slightly stronger right) */}
+      <div className="splash-blueprint-grid" aria-hidden="true" />
+
       {/* Left-aligned Brand & Loading Content */}
       <div className="splash-content">
         <div className="splash-logo-wrap splash-enter splash-enter-1">
@@ -169,7 +172,6 @@ const SplashScreen = ({
 
       {/* Right / Bottom Blueprint Motorcycle Stage */}
       <div className="splash-bike-stage" aria-hidden="true">
-        <div className="splash-blueprint-grid" />
         <div className="splash-measure-layer">
           <div className="splash-measure-line is-h is-h1">
             <span className="splash-measure-pulse" />
