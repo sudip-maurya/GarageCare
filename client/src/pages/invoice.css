@@ -56,12 +56,15 @@
 }
 
 .inv-logo {
-  height: 60px;
-  width: 60px;
+  height: 42px;
+  width: auto;
+  max-width: 168px;
   flex: 0 0 auto;
   object-fit: contain;
-  background: #ffffff;
-  border-radius: 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .inv-brand-text {
@@ -619,8 +622,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .inv-logo {
-    height: 50px;
-    width: 50px;
+    height: 36px;
+    width: auto;
+    max-width: 140px;
   }
   .inv-shop-name {
     font-size: 21px;
@@ -728,10 +732,10 @@
   }
 
   #printable-bill .inv-logo {
-    height: 60px;
-    width: 60px;
-    max-height: 60px;
-    max-width: 60px;
+    height: 44px;
+    width: auto;
+    max-height: 44px;
+    max-width: 170px;
   }
 
   /* ---------------------------------------------------------------

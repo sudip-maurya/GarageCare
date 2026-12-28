@@ -16,12 +16,13 @@ import {
   LogOut,
   Menu,
   ChevronDown,
-  Lock,
-  Wrench as GarageMark
+  Lock
 } from 'lucide-react';
 import '../layout.css';
 
-const GARAGE_LOGO = '/images/garagecare-logo.jpeg';
+const NAVBAR_LOGO = '/assets/maurya-automobiles-logo-navbar.png';
+const SHORT_LOGO = '/assets/maurya-automobiles-logo-short.png';
+const GARAGE_ICON = '/assets/maurya-automobiles-favicon.png';
 
 const Layout = () => {
   const { logout, owner } = useContext(AuthContext);
@@ -218,11 +219,18 @@ const Layout = () => {
         style={{ width: '260px' }}
       >
         <div className="app-brand mb-3">
-          <span className="gc-logo-mark" aria-hidden="true"><GarageMark size={20} strokeWidth={2.2} /></span>
-          <div className="gc-logo-text">
-            <h3 className="mb-1">GarageCare</h3>
-            <div className="sidebar-tagline">Smart Garage Manager</div>
-          </div>
+          <Link to="/" className="app-brand-link" onClick={handleNavClick} aria-label="Maurya Automobiles home">
+            <img
+              src={NAVBAR_LOGO}
+              alt="Maurya Automobiles"
+              className="app-brand-logo app-brand-logo-desktop"
+            />
+            <img
+              src={SHORT_LOGO}
+              alt="Maurya Automobiles"
+              className="app-brand-logo app-brand-logo-mobile"
+            />
+          </Link>
         </div>
 
         <ul ref={navRef} className="nav nav-pills flex-column mb-auto position-relative" onClick={handleNavClick}>
@@ -291,7 +299,7 @@ const Layout = () => {
               aria-expanded={menuOpen}
               aria-label="Account menu"
             >
-              <span className="dash-avatar" aria-hidden="true"><img src={GARAGE_LOGO} alt={`${garageName} logo`} /></span>
+              <span className="dash-avatar" aria-hidden="true"><img src={GARAGE_ICON} alt="Maurya Automobiles" /></span>
               <span className="header-profile-name d-none d-md-inline">{garageName}</span>
               <ChevronDown size={15} className="text-muted d-none d-md-inline" />
             </button>

@@ -32,10 +32,51 @@
 /* Brand header — roomier spacing, quieter divider */
 .app-brand {
   position: relative;
-  padding: 10px 4px 18px;
+  display: flex;
+  align-items: center;
+  padding: 8px 4px 16px;
   border-bottom: 1px solid transparent;
   margin-bottom: 18px !important;
   text-align: left;
+}
+
+.app-brand-link {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.app-brand-logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.app-brand-logo-desktop {
+  height: 48px;
+}
+
+.app-brand-logo-mobile {
+  display: none;
+  height: 40px;
+}
+
+@media (max-width: 991.98px) {
+  .app-brand-logo-desktop {
+    display: none;
+  }
+
+  .app-brand-logo-mobile {
+    display: block;
+  }
 }
 
 /* Hairline separator that fades out at both ends */

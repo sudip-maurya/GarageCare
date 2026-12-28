@@ -8,7 +8,7 @@ import PaymentModal from '../components/PaymentModal';
 import PaymentQrModal from '../components/PaymentQrModal';
 import './invoice.css';
 
-const SHOP_LOGO = '/images/garage-logo.webp';
+const SHOP_LOGO = '/assets/maurya-automobiles-logo-short.png';
 
 const ViewBill = () => {
   const { id } = useParams();
@@ -224,7 +224,7 @@ const ViewBill = () => {
         {/* ---------- Header: logo + shop name | INVOICE + bill meta ---------- */}
         <header className="inv-header">
           <div className="inv-brand">
-            <img src={SHOP_LOGO} alt={`${garageName} logo`} className="inv-logo" />
+            <img src={SHOP_LOGO} alt="Maurya Automobiles" className="inv-logo" />
             <div className="inv-brand-text">
               <h1 className="inv-shop-name">{garageName}</h1>
               {garageAddress && (
