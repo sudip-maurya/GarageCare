@@ -54,7 +54,9 @@ const SplashScreen = ({
 }) => {
   const [msgIndex, setMsgIndex] = useState(0);
   const [isSlowLoad, setIsSlowLoad] = useState(false);
-  const [shouldMount3D, setShouldMount3D] = useState(false);
+  const [isReducedMotion] = useState(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
   const [is3DReady, setIs3DReady] = useState(false);
   const [is3DFailed, setIs3DFailed] = useState(false);
 
@@ -68,19 +70,6 @@ const SplashScreen = ({
       document.body.style.backgroundColor = prevBodyBg;
       document.documentElement.style.backgroundColor = prevHtmlBg;
     };
-  }, []);
-
-  // Defer mounting the 3D chunk until after first paint so it never blocks startup or routing
-  useEffect(() => {
-    if (!USE_3D_BIKE) return undefined;
-    if (typeof window === 'undefined') return undefined;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-
-    const timer = setTimeout(() => {
-      setShouldMount3D(true);
-    }, 120);
-
-    return () => clearTimeout(timer);
   }, []);
 
   // Rotate status text every ~2.2s; stop and switch after 8s of loading
@@ -111,7 +100,10 @@ const SplashScreen = ({
     setIs3DReady(false);
   }, []);
 
-  const show3DActive = USE_3D_BIKE && shouldMount3D && !is3DFailed && is3DReady;
+  const use3DMode = USE_3D_BIKE && !isReducedMotion && !is3DFailed;
+  const show3DActive = use3DMode && is3DReady;
+  // Emergency fallback ONLY: never render the flat bike photo while 3D is loading normally
+  const show2DFallback = !USE_3D_BIKE || isReducedMotion || is3DFailed;
 
   const allMessages = [...STATUS_MESSAGES, SLOW_LOAD_MESSAGE];
   const activeMsgIndex = isSlowLoad ? STATUS_MESSAGES.length : msgIndex;
@@ -203,25 +195,27 @@ const SplashScreen = ({
         </div>
         <div className={`splash-bike-frame${show3DActive ? ' is-3d-active' : ''}`}>
           {/* Soft subtle blue glow beneath the wheels in 3D mode */}
-          {USE_3D_BIKE && !is3DFailed && (
+          {use3DMode && (
             <div className={`splash-3d-floor-glow${show3DActive ? ' is-visible' : ''}`} />
           )}
 
-          {/* Existing flat blueprint bike image — instant display & permanent fallback */}
-          <div className={`splash-bike-reveal splash-2d-layer${show3DActive ? ' is-faded-out' : ''}`}>
-            <img
-              src={BIKE_BLUEPRINT_IMG}
-              alt=""
-              className="splash-bike-img"
-              width={1350}
-              height={740}
-              decoding="async"
-              draggable={false}
-            />
-          </div>
+          {/* Emergency fallback ONLY (when USE_3D_BIKE is false, WebGL fails, or reduced motion) */}
+          {show2DFallback && (
+            <div className="splash-bike-reveal splash-2d-layer">
+              <img
+                src={BIKE_BLUEPRINT_IMG}
+                alt=""
+                className="splash-bike-img"
+                width={1350}
+                height={740}
+                decoding="async"
+                draggable={false}
+              />
+            </div>
+          )}
 
-          {/* Lazy-loaded real-time 3D blueprint bike — cross-fades smoothly over the flat image */}
-          {USE_3D_BIKE && shouldMount3D && !is3DFailed && (
+          {/* Lazy-loaded real-time 3D blueprint bike — starts loading immediately, fades in smoothly */}
+          {use3DMode && (
             <div className={`splash-3d-layer${show3DActive ? ' is-visible' : ''}`}>
               <Bike3DErrorBoundary onError={handle3DError}>
                 <Suspense fallback={null}>
@@ -231,7 +225,7 @@ const SplashScreen = ({
             </div>
           )}
 
-          <span className={`splash-headlamp-glow${show3DActive ? ' is-3d-hidden' : ''}`} />
+          {show2DFallback && <span className="splash-headlamp-glow" />}
           <div className="splash-scan-sweep" />
         </div>
       </div>
