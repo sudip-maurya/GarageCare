@@ -343,7 +343,9 @@
 .header-profile-btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 11px;
   background: #ffffff;
   border: 1px solid transparent;
   padding: 5px 10px 5px 6px;
@@ -373,26 +375,40 @@
   color: #1e293b;
 }
 
-.dash-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  font-size: 0.85rem;
+/* Silver/blue M mark directly on light header — no box, border, background, or padding */
+.header-m-logo {
+  display: block;
+  height: 36px;
+  width: auto;
+  flex-shrink: 0;
+  object-fit: contain;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
   transition: transform 0.15s ease, filter 0.15s ease;
 }
 
-.dash-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.header-profile-btn:hover .header-m-logo {
+  filter: brightness(1.04);
+  transform: scale(1.02);
 }
 
-.header-profile-btn:hover .dash-avatar {
-  filter: brightness(1.06);
-  transform: scale(1.03);
+@media (max-width: 767.98px) {
+  .header-profile-btn {
+    gap: 8px;
+    padding: 4px 6px;
+  }
+
+  .header-m-logo {
+    height: 30px;
+  }
+
+  .header-profile-name {
+    max-width: 148px;
+    font-size: 0.82rem;
+  }
 }
 
 .header-menu {

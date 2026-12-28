@@ -21,7 +21,7 @@ import {
 import '../layout.css';
 
 const SHORT_LOGO = '/assets/maurya-automobiles-logo-short.png';
-const GARAGE_ICON = '/assets/maurya-automobiles-favicon.png';
+const M_ONLY_LOGO = '/assets/maurya-automobiles-logo-m-only.png';
 
 const Layout = () => {
   const { logout, owner } = useContext(AuthContext);
@@ -293,9 +293,13 @@ const Layout = () => {
               aria-expanded={menuOpen}
               aria-label="Account menu"
             >
-              <span className="dash-avatar" aria-hidden="true"><img src={GARAGE_ICON} alt="Maurya Automobiles" /></span>
-              <span className="header-profile-name d-none d-md-inline">{garageName}</span>
-              <ChevronDown size={15} className="text-muted d-none d-md-inline" />
+              <img
+                src={M_ONLY_LOGO}
+                alt="Maurya Automobile"
+                className="header-m-logo"
+              />
+              <span className="header-profile-name">{garageName}</span>
+              <ChevronDown size={15} className="text-muted flex-shrink-0" />
             </button>
 
             <div className={`header-menu ${menuOpen ? 'open' : ''}`} role="menu" aria-hidden={!menuOpen}>
